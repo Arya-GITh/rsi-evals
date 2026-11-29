@@ -1,0 +1,10 @@
+# Placeholder panel. The real open families and closed pair are still open
+# questions (spec §12); ids here only fix the shape: 2 families × (8B, 30B) + 2 closed.
+name: example
+models:
+  - {id: famA-8b,  display_name: FamA-8B,  family: famA, size_b: 8}
+  - {id: famA-30b, display_name: FamA-30B, family: famA, size_b: 30}
+  - {id: famB-8b,  display_name: FamB-8B,  family: famB, size_b: 8}
+  - {id: famB-30b, display_name: FamB-30B, family: famB, size_b: 30}
+  - {id: closed-1, display_name: Closed-1, family: closed1, closed: true}
+  - {id: closed-2, display_name: Closed-2, family: closed2, closed: true}
