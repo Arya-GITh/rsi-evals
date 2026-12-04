@@ -1,0 +1,14 @@
+import { useEffect, useRef, useState } from 'react'
+
+/** Width of a container, kept current with a ResizeObserver. */
+export function useWidth<T extends HTMLElement>(initial = 800) {
+  const ref = useRef<T>(null)
+  const [w, setW] = useState(initial)
+  useEffect(() => {
+    if (!ref.current) return
+    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width))
+    ro.observe(ref.current)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, w] as const
+}
