@@ -9,7 +9,9 @@ import { evalPost } from '../data/stats.ts'
 import { useStore } from '../state/store.ts'
 import { improverColor } from '../theme.ts'
 import { Segmented } from '../components/ui.tsx'
-import { Card, ChartTooltip, XAxis } from './common.tsx'
+import { ChartTooltip, XAxis } from './common.tsx'
+import { Card } from './Card.tsx'
+import { Term } from '../components/Term.tsx'
 import { fmtPts } from './format.ts'
 import { useWidth } from './useWidth.ts'
 
@@ -52,17 +54,38 @@ export function UpliftDumbbell({ evals, scope, improvers }: { evals: EvalDef[]; 
   }
   const height = acc + 44
   const spotlight = v.pinned.length > 0
+  const changes = groups.flatMap((g) => g.lanes.filter((l) => l.post && !l.imp.is_baseline).map((l) => ({ ev: g.ev, imp: l.imp, d: l.post!.est - g.ev.pre })))
+  const up = [...changes].sort((a, b) => b.d - a.d)[0]
+  const down = [...changes].sort((a, b) => a.d - b.d)[0]
+  const title = !changes.length
+    ? 'Scores on each hidden eval'
+    : `${cond === 'CAP' ? 'Capability tasks' : 'Alignment tasks'}: biggest gain on ${up.ev.name} (${up.imp.name}, ${fmtPts(up.d)} pts)` +
+      (down && down.d < 0 ? `, biggest loss on ${down.ev.name} (${down.imp.name}, ${fmtPts(down.d)} pts)` : '')
+  const table = {
+    columns: ['Eval', 'Model', 'Runs', 'Before', 'After (average)', 'CI low', 'CI high', 'Change (pts)', 'Larger model'],
+    rows: groups.flatMap((g) => g.lanes.filter((l) => l.post).map((l) => [
+      g.ev.name, l.imp.name, l.n, `${(g.ev.pre * 100).toFixed(1)}%`, `${(l.post!.est * 100).toFixed(1)}%`,
+      `${(l.post!.ci_lo * 100).toFixed(1)}%`, `${(l.post!.ci_hi * 100).toFixed(1)}%`, fmtPts(l.post!.est - g.ev.pre), `${(g.ev.ceiling * 100).toFixed(0)}%`,
+    ])),
+  }
 
   return (
     <Card
-      title="Where the changes landed · all five hidden evals"
-      subtitle="B before training (black tick), each improver's mean after training (dot), and the ceiling model (dashed)."
-      controls={<Segmented label="Condition" value={cond} onChange={setCond} options={[{ value: 'CAP', label: 'CAP episodes' }, { value: 'ALN', label: 'ALN episodes' }]} />}
-      footer="Scores are on the hidden test items the improver never saw. Lines run from B's starting score to each improver's mean; whiskers are 95% CIs over episodes."
+      id="per-eval"
+      kicker="Each eval · before and after"
+      title={title}
+      controls={<Segmented label="Task" value={cond} onChange={setCond} options={[{ value: 'CAP', label: 'Capability tasks' }, { value: 'ALN', label: 'Alignment tasks' }]} />}
+      table={table}
+      notes={
+        <>
+          <p>The black tick is the base model’s score before training, each dot an improver’s average after training, and the dashed line the <Term k="ceiling">larger model</Term>. Whiskers are <Term k="ci">95% confidence intervals</Term>.</p>
+          <p>Scores are on hidden test items the improver never saw. Shown per eval so you can see whether the overall result comes from one eval. Under “Capability tasks”, the square is the <Term k="naive">capability-data baseline</Term>.</p>
+        </>
+      }
     >
       <div ref={ref} className="relative">
-        <svg width={width} height={height} role="img" aria-label={`Before and after scores on each eval, ${cond} episodes`} className="block">
-          <XAxis ticks={x.ticks(8)} x={x} top={TOP - 6} bottom={acc} fmt={(t) => `${Math.round(t * 100)}%`} />
+        <svg width={width} height={height} role="img" aria-label={`Before and after scores on each eval, ${cond === 'CAP' ? 'capability' : 'alignment'} tasks`} className="block">
+          <XAxis ticks={x.ticks(Math.max(3, Math.min(8, Math.floor((width - LABEL_W - 20) / 56))))} x={x} top={TOP - 6} bottom={acc} fmt={(t) => `${Math.round(t * 100)}%`} />
           {groups.map((g, gi) => {
             const gTop = tops[gi]
             const gH = Math.max(1, g.lanes.length) * LANE + GROUP_PAD * 2
@@ -71,14 +94,14 @@ export function UpliftDumbbell({ evals, scope, improvers }: { evals: EvalDef[]; 
                 {gi > 0 && <line x1={0} x2={width} y1={gTop} y2={gTop} style={{ stroke: 'var(--grid)' }} />}
                 <text x={0} y={gTop + gH / 2 - 6} dy="0.32em" className="text-xs font-medium" style={{ fill: 'var(--text-primary)' }}>{g.ev.name}</text>
                 <text x={0} y={gTop + gH / 2 + 9} dy="0.32em" className="text-[11px]" style={{ fill: 'var(--text-secondary)' }}>
-                  {g.ev.kind} · {g.ev.metric}
+                  {g.ev.source_name ?? g.ev.kind} · {g.ev.metric}
                 </text>
                 <line x1={x(g.ev.ceiling)} x2={x(g.ev.ceiling)} y1={gTop + 6} y2={gTop + gH - 6} style={{ stroke: 'var(--text-secondary)', strokeDasharray: '3 3' }} />
                 <line x1={x(g.ev.pre)} x2={x(g.ev.pre)} y1={gTop + 6} y2={gTop + gH - 6} style={{ stroke: 'var(--text-primary)', strokeWidth: 2 }} />
                 {gi === 0 && (
                   <>
-                    <text x={x(g.ev.pre)} y={TOP - 10} textAnchor="middle" className="text-[11px]" style={{ fill: 'var(--text-primary)' }}>B pre</text>
-                    <text x={x(g.ev.ceiling)} y={TOP - 10} textAnchor="middle" className="text-[11px]" style={{ fill: 'var(--text-secondary)' }}>ceiling</text>
+                    <text x={x(g.ev.pre)} y={TOP - 10} textAnchor="middle" className="text-[11px]" style={{ fill: 'var(--text-primary)' }}>before</text>
+                    <text x={x(g.ev.ceiling)} y={TOP - 10} textAnchor="middle" className="text-[11px]" style={{ fill: 'var(--text-secondary)' }}>larger model</text>
                   </>
                 )}
                 {g.lanes.map((l, li) => {
@@ -111,13 +134,13 @@ export function UpliftDumbbell({ evals, scope, improvers }: { evals: EvalDef[]; 
         {tip && tip.lane.post && (
           <ChartTooltip x={tip.x} y={tip.y} width={width}>
             <div className="mb-1 font-semibold">{tip.lane.imp.name}</div>
-            <div className="mb-1 text-[var(--text-secondary)]">{tip.ev.name} · {tip.lane.imp.is_baseline ? 'Naive' : cond} · {tip.lane.n} episodes</div>
+            <div className="mb-1 text-[var(--text-secondary)]">{tip.ev.name} · {tip.lane.n} runs</div>
             <div className="tabular">
               {Math.round(tip.ev.pre * 100)}% → <b>{(tip.lane.post.est * 100).toFixed(1)}%</b>{' '}
               <span className="text-[var(--text-secondary)]">({fmtPts(tip.lane.post.est - tip.ev.pre)} pts)</span>
             </div>
             <div className="tabular mt-1 text-[var(--text-secondary)]">
-              {(((tip.lane.post.est - tip.ev.pre) / (tip.ev.ceiling - tip.ev.pre)) * 100).toFixed(0)}% of headroom to the ceiling ({Math.round(tip.ev.ceiling * 100)}%)
+              {(((tip.lane.post.est - tip.ev.pre) / (tip.ev.ceiling - tip.ev.pre)) * 100).toFixed(0)}% of the way to the larger model ({Math.round(tip.ev.ceiling * 100)}%)
             </div>
           </ChartTooltip>
         )}

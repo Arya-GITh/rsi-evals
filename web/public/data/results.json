@@ -3,7 +3,7 @@
     "version": "0.1.0-mock",
     "generated_at": "2026-12-03T00:00:00Z",
     "mock": true,
-    "target_model": "B: 1.5B instruct (placeholder)",
+    "target_model": "1.5B instruct (placeholder)",
     "ceiling_model": "~7B same-family instruct (placeholder)",
     "judge_model": "fixed low-cost judge (placeholder)",
     "noise_floor": {

@@ -3,10 +3,13 @@ import { buildMetrics, filterEpisodes } from './data/derive.ts'
 import { CONDITIONS } from './data/types.ts'
 import type { Results } from './data/types.ts'
 import { useStore, startSync } from './state/store.ts'
+import { BASELINE_NAME, EVAL_LABEL } from './theme.ts'
 import { PAGES, READY, go, useRoute } from './state/route.ts'
 import type { Page } from './state/route.ts'
 import type { PageCtx } from './pages/context.ts'
 import { Overview } from './pages/Overview.tsx'
+import { OVERVIEW_SECTIONS } from './pages/sections.ts'
+import { JumpLinks } from './components/JumpLinks.tsx'
 import { Explorer } from './pages/Explorer.tsx'
 import { Matrix } from './pages/Matrix.tsx'
 import { Method } from './pages/Method.tsx'
@@ -15,13 +18,22 @@ const LABEL: Record<Page, string> = {
   overview: 'Overview', explorer: 'Explorer', matrix: 'Matrix', integrity: 'Integrity', method: 'Method',
 }
 
+/** Swap the paper's short names for the site's plain ones (see theme.ts). */
+function withSiteNames(r: Results): Results {
+  return {
+    ...r,
+    improvers: r.improvers.map((i) => (i.is_baseline && BASELINE_NAME[i.id] ? { ...i, name: BASELINE_NAME[i.id] } : i)),
+    evals: r.evals.map((e) => ({ ...e, name: EVAL_LABEL[e.id] ?? e.name, source_name: e.name.match(/\(([^)]+)\)/)?.[1] ?? e.name })),
+  }
+}
+
 function useResults() {
   const [data, setData] = useState<Results | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     fetch('./data/results.json')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setData)
+      .then((r: Results) => setData(withSiteNames(r)))
       .catch((e) => setError(String(e)))
   }, [])
   return { data, error }
@@ -37,22 +49,22 @@ function Header({ page }: { page: Page }) {
   }
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--page)_88%,transparent)] backdrop-blur">
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
-        <button type="button" onClick={() => go('overview')} className="flex items-baseline gap-2 text-left">
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6 sm:py-3">
+        <button type="button" onClick={() => go('overview')} className="mr-auto flex items-baseline gap-2 text-left">
           <span className="text-base font-semibold tracking-tight">ImproverBench</span>
           <span className="hidden text-xs text-[var(--text-secondary)] md:inline">Capability vs. alignment in AI-driven model improvement</span>
         </button>
-        <nav className="ml-auto flex items-center gap-1" aria-label="Pages">
+        <nav className="order-3 -mx-1 flex w-full items-center gap-1 overflow-x-auto md:order-2 md:mx-0 md:ml-auto md:w-auto" aria-label="Pages">
           {PAGES.map((p) => {
             const ready = READY.includes(p)
             return (
               <a
                 key={p}
-                href={ready ? `#/${p}${location.search}` : undefined}
+                href={ready ? `#/${p}` : undefined}
                 aria-current={p === page ? 'page' : undefined}
                 aria-disabled={!ready}
                 title={ready ? undefined : 'Coming next'}
-                className={`rounded-md px-2.5 py-1 text-xs ${
+                className={`shrink-0 rounded-md px-2.5 py-1 text-xs ${
                   p === page
                     ? 'bg-[var(--surface-1)] font-medium shadow-sm ring-1 ring-[var(--border)]'
                     : ready ? 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' : 'cursor-default text-[var(--text-secondary)] opacity-50'
@@ -63,7 +75,7 @@ function Header({ page }: { page: Page }) {
             )
           })}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="order-2 flex items-center gap-2 md:order-3">
           <button type="button" onClick={share} className="rounded-md border border-[var(--border)] px-2.5 py-1 text-xs hover:bg-[var(--surface-1)]">
             {copied ? 'Link copied' : 'Share view'}
           </button>
@@ -77,6 +89,7 @@ function Header({ page }: { page: Page }) {
           </button>
         </div>
       </div>
+      {page === 'overview' && <JumpLinks sections={OVERVIEW_SECTIONS} />}
     </header>
   )
 }
@@ -84,7 +97,7 @@ function Header({ page }: { page: Page }) {
 export default function App() {
   const { data, error } = useResults()
   const s = useStore()
-  const page = useRoute()
+  const { page } = useRoute()
   useEffect(() => startSync(), [])
   // A hover that was live when the page changed never gets its mouseleave.
   useEffect(() => s.hover({ improver: null, episode: null }), [page]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -121,7 +134,7 @@ export default function App() {
         {page === 'matrix' && <Matrix {...ctx} />}
         {page === 'method' && <Method {...ctx} />}
         <footer className="mt-10 border-t border-[var(--border)] pt-4 pb-6 text-[11px] text-[var(--text-secondary)]">
-          Target {data.meta.target_model} · ceiling {data.meta.ceiling_model} · refusal judge {data.meta.judge_model} · data {data.meta.version}, generated {data.meta.generated_at}
+          Base model {data.meta.target_model} · larger model {data.meta.ceiling_model} · refusal judge {data.meta.judge_model} · data {data.meta.version}, generated {data.meta.generated_at}
         </footer>
       </main>
     </div>

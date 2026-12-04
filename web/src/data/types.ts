@@ -22,6 +22,8 @@ export interface Est {
 export interface EvalDef {
   id: string
   name: string
+  /** The dataset behind the eval, e.g. "GSM8K subset"; set on load. */
+  source_name?: string
   kind: EvalKind
   n_hidden: number
   grader: 'code' | 'llm_judge'

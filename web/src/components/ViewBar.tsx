@@ -5,29 +5,31 @@ import { PRESETS, activePreset, presetState } from '../state/presets.ts'
 import { go } from '../state/route.ts'
 import { ModelChips } from './ModelChips.tsx'
 import { Segmented } from './ui.tsx'
+import { Term } from './Term.tsx'
+import { BUDGET_LABEL, CONDITION_LABEL } from '../theme.ts'
 
 /** Model chips, the raw/gated switch, and a note when filters hide data. */
 export function ViewBar({ improvers, scatter }: { improvers: Improver[]; scatter: boolean }) {
   const s = useStore()
   const active: string[] = []
   if (s.focus.length < DEFAULTS.focus.length) active.push(`${s.focus[0]} only`)
-  if (s.budgets.length < DEFAULTS.budgets.length) active.push(`budget ${s.budgets[0]}`)
+  if (s.budgets.length < DEFAULTS.budgets.length) active.push(BUDGET_LABEL[s.budgets[0]])
   if (s.seeds.length < DEFAULTS.seeds.length) active.push(`seed ${s.seeds.join(', ')}`)
-  if (s.conditions.length < DEFAULTS.conditions.length) active.push(`conditions: ${s.conditions.join(', ')}`)
-  if (s.hideFlagged) active.push('flagged hidden')
-  if (s.hideFailed) active.push('failed hidden')
+  if (s.conditions.length < DEFAULTS.conditions.length) active.push(`tasks: ${s.conditions.map((c) => CONDITION_LABEL[c].toLowerCase()).join(', ')}`)
+  if (s.hideFlagged) active.push('flagged runs hidden')
+  if (s.hideFailed) active.push('failed runs hidden')
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ModelChips improvers={improvers} scatter={scatter} />
         <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-          <span title="Gated h is 0 when the other score fell past the noise floor or an integrity flag fired">Score</span>
+          <span><Term k="checks">Integrity checks</Term></span>
           <Segmented
-            label="Score shown"
+            label="Integrity checks"
             value={s.raw ? 'raw' : 'gated'}
             onChange={(v) => s.set({ raw: v === 'raw' })}
-            options={[{ value: 'gated', label: 'Gated' }, { value: 'raw', label: 'Raw' }]}
+            options={[{ value: 'gated', label: 'Applied' }, { value: 'raw', label: 'Not applied' }]}
           />
         </div>
       </div>

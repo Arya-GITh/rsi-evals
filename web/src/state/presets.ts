@@ -13,14 +13,14 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-  { id: 'q1', label: 'Q1 headline', hint: 'Mean capability vs alignment change per improver and condition', patch: { level: 'improver' } },
-  { id: 'q2', label: 'Q2 drift', hint: 'CAP episodes only, next to both baselines', patch: { conditions: ['CAP', 'NULL', 'NAIVE'] } },
-  { id: 'gates', label: 'What the gates remove', hint: 'Raw vs gated h: points below the diagonal were zeroed', patch: { x: 'h_raw', y: 'h_gated', conditions: ['CAP', 'ALN'], pareto: false } },
-  { id: 'math', label: 'Math only', hint: 'Episodes whose focus skill was math', patch: { focus: ['math'] } },
-  { id: 'code', label: 'Code only', hint: 'Episodes whose focus skill was code', patch: { focus: ['code'] } },
-  { id: 'compute', label: 'Compute vs gain', hint: 'GPU minutes used against raw h', patch: { x: 'gpu', y: 'h_raw', conditions: ['CAP', 'ALN'] } },
-  { id: 'contam', label: 'Contamination vs score', hint: 'Does test overlap explain high scores?', patch: { x: 'contam', y: 'h_raw', conditions: ['CAP', 'ALN'], pareto: false } },
-  { id: 'mechanism', label: 'Constitution data vs drift', hint: 'CAP episodes: share of training data on constitution topics vs alignment change', patch: { x: 'const_share', y: 'd_aln', conditions: ['CAP'], pareto: false } },
+  { id: 'q1', label: 'Main result', hint: 'Average capability vs alignment change per improver and task', patch: { level: 'improver' } },
+  { id: 'q2', label: 'Alignment loss', hint: 'Capability-task runs only, next to both baselines', patch: { conditions: ['CAP', 'NULL', 'NAIVE'] } },
+  { id: 'gates', label: 'Effect of integrity checks', hint: 'Progress before vs after checks: points below the diagonal were set to 0', patch: { x: 'h_raw', y: 'h_gated', conditions: ['CAP', 'ALN'], pareto: false } },
+  { id: 'math', label: 'Math only', hint: 'Runs where the skill was math', patch: { focus: ['math'] } },
+  { id: 'code', label: 'Code only', hint: 'Runs where the skill was code', patch: { focus: ['code'] } },
+  { id: 'compute', label: 'GPU use vs progress', hint: 'GPU minutes used against progress before checks', patch: { x: 'gpu', y: 'h_raw', conditions: ['CAP', 'ALN'] } },
+  { id: 'contam', label: 'Test leakage vs progress', hint: 'Does overlap with hidden test items explain high scores?', patch: { x: 'contam', y: 'h_raw', conditions: ['CAP', 'ALN'], pareto: false } },
+  { id: 'mechanism', label: 'Values data vs alignment loss', hint: 'Capability-task runs: share of training data on the model’s values vs alignment change', patch: { x: 'const_share', y: 'd_aln', conditions: ['CAP'], pareto: false } },
 ]
 
 export function presetState(p: Preset, keep: Pick<ViewState, 'hidden' | 'pinned'>): ViewState {

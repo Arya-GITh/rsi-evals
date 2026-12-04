@@ -63,7 +63,14 @@ export function ModelChips({ improvers, scatter }: { improvers: Improver[]; scat
           </div>
         )
       })}
-      <span className="ml-1 text-[11px] text-[var(--text-secondary)]">Click to toggle · Alt-click to solo · pin to spotlight</span>
+      <span
+        tabIndex={0}
+        title="Click a model to show or hide it. Alt- or Shift-click to show only that one. Hover and press the pin to spotlight it."
+        aria-label="How to use the model buttons: click to show or hide, Alt- or Shift-click to show only one, pin to spotlight."
+        className="ml-1 flex h-5 w-5 cursor-help items-center justify-center rounded-full border border-[var(--border)] text-[11px] text-[var(--text-secondary)]"
+      >
+        ?
+      </span>
     </div>
   )
 }

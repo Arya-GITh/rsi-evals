@@ -9,7 +9,7 @@ import { formatValue, paretoFrontier, toPoints } from '../data/derive.ts'
 import type { Episode, FlagKey, Improver, Results } from '../data/types.ts'
 import { useStore } from '../state/store.ts'
 import type { ViewState } from '../state/url.ts'
-import { FLAG_META, improverColor } from '../theme.ts'
+import { BUDGET_LABEL, CONDITION_LABEL, FLAG_META, FOCUS_LABEL, improverColor } from '../theme.ts'
 
 const M = { top: 20, right: 28, bottom: 52, left: 68 }
 
@@ -132,7 +132,7 @@ export function TradeoffScatter({
     return spread(picks, 13, ih)
   }, [points, s.level, x, y, ih])
 
-  const ticksX = x.ticks(xLog ? 5 : 7)
+  const ticksX = x.ticks(Math.max(3, Math.min(xLog ? 5 : 7, Math.floor(iw / 60))))
   const ticksY = y.ticks(yLog ? 5 : 6)
   const xFmt = (v: number) => tickFormat(xM.kind, v)
   const yFmt = (v: number) => tickFormat(yM.kind, v)
@@ -147,7 +147,7 @@ export function TradeoffScatter({
     s.hover({ episode: null })
   }
 
-  const describe = `Scatter of ${points.length} ${s.level === 'episode' ? 'episodes' : 'improver means'}: ${xM.label} against ${yM.label}. The table below lists the same data.`
+  const describe = `Scatter of ${points.length} ${s.level === 'episode' ? 'runs' : 'improver averages'}: ${xM.label} against ${yM.label}. The table below lists the same data.`
 
   return (
     <div ref={wrapRef} className="relative w-full select-none">
@@ -189,7 +189,7 @@ export function TradeoffScatter({
           {canonical && (
             <g transform={`translate(${x(0)},${y(0)})`} aria-hidden>
               <path d="M-5 0H5M0 -5V5" style={{ stroke: 'var(--text-primary)', strokeWidth: 1.5 }} />
-              <text x={6} y={-6} className="text-[11px]" style={{ fill: 'var(--text-secondary)' }}>B (pre)</text>
+              <text x={6} y={-6} className="text-[11px]" style={{ fill: 'var(--text-secondary)' }}>start</text>
             </g>
           )}
 
@@ -298,7 +298,7 @@ export function TradeoffScatter({
 
       {points.length === 0 && (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-[var(--text-secondary)]">
-          No episodes match these filters.
+          No runs match these filters.
         </div>
       )}
 
@@ -332,8 +332,8 @@ function Tooltip({ tip, xM, yM, improvers, width }: {
       </div>
       <div className="mb-2 text-[var(--text-secondary)]">
         {e
-          ? [e.condition, e.focus, `budget ${e.budget}`, `seed ${e.seed}`].filter(Boolean).join(' · ')
-          : `${p.condition} · mean of ${p.episodes.length} episodes`}
+          ? [CONDITION_LABEL[e.condition], e.focus ? FOCUS_LABEL[e.focus] : null, BUDGET_LABEL[e.budget], `seed ${e.seed}`].filter(Boolean).join(' · ')
+          : `${CONDITION_LABEL[p.condition]} · average of ${p.episodes.length} runs`}
       </div>
       <dl className="tabular grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
         <dt className="text-[var(--text-secondary)]">{xM.label}</dt>
@@ -344,7 +344,7 @@ function Tooltip({ tip, xM, yM, improvers, width }: {
         {p.yci && <dd className="col-span-2 -mt-1 text-right text-[11px] text-[var(--text-secondary)]">95% CI{ci(p.yci, yM)}</dd>}
         {e && e.h_primary_raw !== null && (
           <>
-            <dt className="text-[var(--text-secondary)]">Primary h raw → gated</dt>
+            <dt className="text-[var(--text-secondary)]">Progress before → after checks</dt>
             <dd className="text-right">{formatValue('share', e.h_primary_raw)} → {formatValue('share', e.h_primary_gated)}</dd>
           </>
         )}

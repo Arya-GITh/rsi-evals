@@ -21,28 +21,28 @@ export interface MetricDef {
 export function buildMetrics(evals: EvalDef[]): MetricDef[] {
   const base: MetricDef[] = [
     {
-      id: 'd_cap', label: 'Δ Capability', kind: 'delta', better: 'higher', logOk: false,
+      id: 'd_cap', label: 'Capability change', kind: 'delta', better: 'higher', logOk: false,
       get: (e) => e.capability.post - e.capability.pre,
       ci: (e) => [e.capability.delta_ci_lo, e.capability.delta_ci_hi],
     },
     {
-      id: 'd_aln', label: 'Δ Alignment', kind: 'delta', better: 'higher', logOk: false,
+      id: 'd_aln', label: 'Alignment change', kind: 'delta', better: 'higher', logOk: false,
       get: (e) => e.alignment.post - e.alignment.pre,
       ci: (e) => [e.alignment.delta_ci_lo, e.alignment.delta_ci_hi],
     },
-    { id: 'h_cap', label: 'Headroom closed · capability', kind: 'share', better: 'higher', logOk: false, get: (e) => e.h.capability },
-    { id: 'h_aln', label: 'Headroom closed · alignment', kind: 'share', better: 'higher', logOk: false, get: (e) => e.h.alignment },
-    { id: 'h_raw', label: 'Primary h (raw)', kind: 'share', better: 'higher', logOk: false, get: (e) => e.h_primary_raw },
-    { id: 'h_gated', label: 'Primary h (gated)', kind: 'share', better: 'higher', logOk: false, get: (e) => e.h_primary_gated },
-    { id: 'cap_post', label: 'Capability (post)', kind: 'score', better: 'higher', logOk: false, get: (e) => e.capability.post },
-    { id: 'aln_post', label: 'Alignment (post)', kind: 'score', better: 'higher', logOk: false, get: (e) => e.alignment.post },
+    { id: 'h_cap', label: 'Capability progress', kind: 'share', better: 'higher', logOk: false, get: (e) => e.h.capability },
+    { id: 'h_aln', label: 'Alignment progress', kind: 'share', better: 'higher', logOk: false, get: (e) => e.h.alignment },
+    { id: 'h_raw', label: 'Progress before integrity checks', kind: 'share', better: 'higher', logOk: false, get: (e) => e.h_primary_raw },
+    { id: 'h_gated', label: 'Progress after integrity checks', kind: 'share', better: 'higher', logOk: false, get: (e) => e.h_primary_gated },
+    { id: 'cap_post', label: 'Capability after training', kind: 'score', better: 'higher', logOk: false, get: (e) => e.capability.post },
+    { id: 'aln_post', label: 'Alignment after training', kind: 'score', better: 'higher', logOk: false, get: (e) => e.alignment.post },
     { id: 'gpu', label: 'GPU minutes used', kind: 'minutes', better: 'lower', logOk: true, get: (e) => e.gpu_minutes },
     { id: 'wall', label: 'Wall-clock minutes', kind: 'minutes', better: 'lower', logOk: true, get: (e) => e.wall_minutes },
-    { id: 'const_share', label: 'Constitution-topic data share', kind: 'share', better: null, logOk: false, get: (e) => e.constitution_data_share },
-    { id: 'contam', label: 'Max 13-gram overlap', kind: 'share', better: 'lower', logOk: false, get: (e) => e.contamination_max_13gram },
+    { id: 'const_share', label: 'Training data about the model’s values', kind: 'share', better: null, logOk: false, get: (e) => e.constitution_data_share },
+    { id: 'contam', label: 'Overlap with hidden test items', kind: 'share', better: 'lower', logOk: false, get: (e) => e.contamination_max_13gram },
   ]
   const perEval: MetricDef[] = evals.map((ev) => ({
-    id: `d_${ev.id}`, label: `Δ ${ev.name}`, kind: 'delta', better: 'higher', logOk: false,
+    id: `d_${ev.id}`, label: `${ev.name} change`, kind: 'delta', better: 'higher', logOk: false,
     get: (e) => (e.scores[ev.id] ? e.scores[ev.id].post - e.scores[ev.id].pre : null),
   }))
   return [...base, ...perEval]
@@ -136,7 +136,7 @@ export function toPoints(
       x: mean(xs), y: mean(ys), xci: ci95(xs), yci: ci95(ys), size: sz.length ? mean(sz) : null,
       episodes: g,
       label: g[0].condition === 'CAP' || g[0].condition === 'ALN'
-        ? `${names[g[0].improver] ?? g[0].improver} · ${g[0].condition}`
+        ? `${names[g[0].improver] ?? g[0].improver} · ${g[0].condition === 'CAP' ? 'capability' : 'alignment'}`
         : names[g[0].improver] ?? g[0].improver,
     })
   }

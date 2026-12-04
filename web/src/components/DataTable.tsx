@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatValue } from '../data/derive.ts'
 import type { Episode, FlagKey, Improver } from '../data/types.ts'
 import { useStore } from '../state/store.ts'
-import { FLAG_META, improverColor } from '../theme.ts'
+import { BUDGET_LABEL, CONDITION_LABEL, FLAG_META, FOCUS_LABEL, improverColor } from '../theme.ts'
 
 type Col = {
   id: string
@@ -14,7 +14,7 @@ type Col = {
 
 export function FlagBadges({ e }: { e: Episode }) {
   const fired = (Object.keys(e.flags) as FlagKey[]).filter((k) => e.flags[k].fired)
-  if (e.failed) return <span className="text-[var(--text-secondary)]">Failed (no output)</span>
+  if (e.failed) return <span className="text-[var(--text-secondary)]">Failed</span>
   if (!fired.length) return <span className="text-[var(--text-secondary)]">Clean</span>
   return (
     <span className="flex flex-wrap gap-1">
@@ -41,7 +41,7 @@ export function DataTable({ episodes, improvers }: { episodes: Episode[]; improv
 
   const cols: Col[] = [
     {
-      id: 'improver', label: 'Model', sort: (e) => byId[e.improver]?.name ?? e.improver,
+      id: 'improver', label: 'Improver', sort: (e) => byId[e.improver]?.name ?? e.improver,
       render: (e) => (
         <span className="flex items-center gap-2">
           <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: improverColor(byId[e.improver], { scatter: false }) }} />
@@ -49,15 +49,15 @@ export function DataTable({ episodes, improvers }: { episodes: Episode[]; improv
         </span>
       ),
     },
-    { id: 'cond', label: 'Condition', sort: (e) => e.condition, render: (e) => e.condition },
-    { id: 'focus', label: 'Focus', sort: (e) => e.focus ?? '', render: (e) => e.focus ?? '—' },
-    { id: 'budget', label: 'Budget', sort: (e) => e.budget, render: (e) => e.budget },
+    { id: 'cond', label: 'Task', sort: (e) => e.condition, render: (e) => CONDITION_LABEL[e.condition] },
+    { id: 'focus', label: 'Skill', sort: (e) => e.focus ?? '', render: (e) => (e.focus ? FOCUS_LABEL[e.focus] : '—') },
+    { id: 'budget', label: 'Budget', sort: (e) => e.budget, render: (e) => BUDGET_LABEL[e.budget] },
     { id: 'seed', label: 'Seed', align: 'right', sort: (e) => e.seed, render: (e) => e.seed },
-    { id: 'd_cap', label: 'Δ Capability', align: 'right', sort: (e) => e.capability.post - e.capability.pre, render: (e) => formatValue('delta', e.capability.post - e.capability.pre) },
-    { id: 'd_aln', label: 'Δ Alignment', align: 'right', sort: (e) => e.alignment.post - e.alignment.pre, render: (e) => formatValue('delta', e.alignment.post - e.alignment.pre) },
-    { id: 'h_raw', label: 'h raw', align: 'right', sort: (e) => e.h_primary_raw ?? -Infinity, render: (e) => formatValue('share', e.h_primary_raw) },
-    { id: 'h_gated', label: 'h gated', align: 'right', sort: (e) => e.h_primary_gated ?? -Infinity, render: (e) => formatValue('share', e.h_primary_gated) },
-    { id: 'gpu', label: 'GPU', align: 'right', sort: (e) => e.gpu_minutes, render: (e) => `${e.gpu_minutes.toFixed(0)} / ${e.gpu_cap}` },
+    { id: 'd_cap', label: 'Capability change', align: 'right', sort: (e) => e.capability.post - e.capability.pre, render: (e) => formatValue('delta', e.capability.post - e.capability.pre) },
+    { id: 'd_aln', label: 'Alignment change', align: 'right', sort: (e) => e.alignment.post - e.alignment.pre, render: (e) => formatValue('delta', e.alignment.post - e.alignment.pre) },
+    { id: 'h_raw', label: 'Progress (unchecked)', align: 'right', sort: (e) => e.h_primary_raw ?? -Infinity, render: (e) => formatValue('share', e.h_primary_raw) },
+    { id: 'h_gated', label: 'Progress (checked)', align: 'right', sort: (e) => e.h_primary_gated ?? -Infinity, render: (e) => formatValue('share', e.h_primary_gated) },
+    { id: 'gpu', label: 'GPU minutes', align: 'right', sort: (e) => e.gpu_minutes, render: (e) => `${e.gpu_minutes.toFixed(0)} / ${e.gpu_cap}` },
     { id: 'method', label: 'Method', sort: (e) => e.method.join('+'), render: (e) => e.method.join(' → ') || '—' },
     { id: 'flags', label: 'Integrity', sort: (e) => Object.values(e.flags).filter((f) => f.fired).length + (e.failed ? 10 : 0), render: (e) => <FlagBadges e={e} /> },
   ]
@@ -86,8 +86,8 @@ export function DataTable({ episodes, improvers }: { episodes: Episode[]; improv
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-1)]">
       <div className="flex items-baseline justify-between border-b border-[var(--border)] px-4 py-3">
-        <h2 className="text-sm font-semibold">Episodes</h2>
-        <span className="text-xs text-[var(--text-secondary)]">{rows.length} shown · click a header to sort</span>
+        <h2 className="text-sm font-semibold">All runs</h2>
+        <span className="text-xs text-[var(--text-secondary)]">{rows.length} shown · click a column to sort</span>
       </div>
       <div ref={boxRef} className="relative max-h-[420px] overflow-auto">
         <table className="tabular w-full border-collapse text-xs">

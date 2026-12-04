@@ -9,7 +9,7 @@ export function Matrix({ data, episodes, improvers }: PageCtx) {
       <section className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">Matrix</h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          The full grid: every improver on each of the 8 tasks (CAP or ALN, math or code focus, budget S or L).
+          Every improver on all 8 tasks: capability or alignment, math or code, small or large GPU budget.
         </p>
       </section>
       <ViewBar improvers={data.improvers} scatter={false} />

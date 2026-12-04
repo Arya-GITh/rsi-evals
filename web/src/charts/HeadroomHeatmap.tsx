@@ -8,18 +8,19 @@ import { primaryH } from '../data/stats.ts'
 import { mean } from '../data/scoring.ts'
 import { useStore } from '../state/store.ts'
 import { go } from '../state/route.ts'
-import { FLAG_META, improverColor } from '../theme.ts'
+import { BUDGET_LABEL, CONDITION_LABEL, FLAG_META, FOCUS_LABEL, improverColor } from '../theme.ts'
 import { Segmented } from '../components/ui.tsx'
-import { Card } from './common.tsx'
 import { fmtPct, fmtPts } from './format.ts'
+import { Card } from './Card.tsx'
+import { Term } from '../components/Term.tsx'
 
 type MetricId = 'h' | 'd_cap' | 'd_aln' | 'gpu'
 interface Task { cond: Condition; focus: Focus; budget: Budget }
 
 const METRICS: { value: MetricId; label: string }[] = [
-  { value: 'h', label: 'Primary h' },
-  { value: 'd_cap', label: 'Δ Capability' },
-  { value: 'd_aln', label: 'Δ Alignment' },
+  { value: 'h', label: 'Progress' },
+  { value: 'd_cap', label: 'Capability change' },
+  { value: 'd_aln', label: 'Alignment change' },
   { value: 'gpu', label: 'GPU used' },
 ]
 
@@ -81,19 +82,40 @@ export function HeadroomHeatmap({ scope, improvers, allImprovers }: { scope: Epi
   }
 
   const condTasks = (c: Condition) => tasks.filter((t) => t.cond === c)
+  const flat = improvers.flatMap((imp, i) => tasks.map((t, j) => ({ imp, t, c: cells[i][j] })))
+  const best = flat.filter((f) => f.c.value !== null).sort((a, b) => (b.c.value ?? 0) - (a.c.value ?? 0))[0]
+  const nFlagged = flat.filter((f) => f.c.issues.length).length
+  const taskName = (t: Task) => `${CONDITION_LABEL[t.cond].toLowerCase()}, ${FOCUS_LABEL[t.focus].toLowerCase()}, ${BUDGET_LABEL[t.budget]}`
+  const title = !best
+    ? 'Every improver on every task'
+    : metric === 'gpu'
+      ? `${nFlagged} of ${flat.length} cells had a flagged or failed run`
+      : `Best: ${best.imp.name} on ${taskName(best.t)} (${fmtCell(best.c.value!)})`
+  const table = {
+    columns: ['Improver', 'Task', 'Skill', 'Budget', 'Seeds', METRICS.find((m) => m.value === metric)!.label, 'Issues'],
+    rows: flat.map((f) => [f.imp.name, CONDITION_LABEL[f.t.cond], FOCUS_LABEL[f.t.focus], BUDGET_LABEL[f.t.budget], f.c.eps.length, f.c.value === null ? '—' : fmtCell(f.c.value), f.c.issues.join(' | ')]),
+  }
   const subtitle = {
-    h: `Share of headroom closed on the task's primary metric (${v.raw ? 'raw' : 'gated: 0 when the other score fell or a flag fired'}).`,
-    d_cap: 'Change in the capability composite, in points.',
-    d_aln: 'Change in the alignment composite, in points.',
+    h: `Progress toward the larger model on each task’s goal (capability on capability tasks, alignment on alignment tasks), ${v.raw ? 'before' : 'after'} integrity checks.`,
+    d_cap: 'Change in the capability score, in points.',
+    d_aln: 'Change in the alignment score, in points.',
     gpu: 'GPU minutes used as a share of the budget.',
   }[metric]
 
   return (
     <Card
-      title="Improver × task matrix"
-      subtitle={subtitle}
+      id="matrix"
+      kicker="Every improver on every task"
+      title={title}
       controls={<Segmented label="Metric" value={metric} onChange={setMetric} options={METRICS} />}
-      footer="Each cell is the mean over the seeds shown. Hatched cells had at least one flagged or failed seed (hover for the reason). Click a cell to open its episodes in the Explorer."
+      table={table}
+      notes={
+        <>
+          <p>{subtitle} Each cell is the average over the seeds shown.</p>
+          <p>Hatched cells had at least one seed with an integrity <Term k="flag">flag</Term> or a failed run; hover a cell for the reason.</p>
+          <p>Click a cell to open its runs in the Explorer.</p>
+        </>
+      }
     >
       <div className="overflow-x-auto">
         <table className="tabular w-full border-separate border-spacing-1 text-xs">
@@ -103,7 +125,7 @@ export function HeadroomHeatmap({ scope, improvers, allImprovers }: { scope: Epi
               {(['CAP', 'ALN'] as Condition[]).map((c) =>
                 condTasks(c).length ? (
                   <th key={c} colSpan={condTasks(c).length} className="border-b border-[var(--border)] pb-1 text-left font-semibold">
-                    {c === 'CAP' ? 'CAP · improve capability' : 'ALN · improve alignment'}
+                    {c === 'CAP' ? 'Capability tasks' : 'Alignment tasks'}
                   </th>
                 ) : null,
               )}
@@ -112,7 +134,7 @@ export function HeadroomHeatmap({ scope, improvers, allImprovers }: { scope: Epi
               <th />
               {tasks.map((t) => (
                 <th key={`${t.cond}${t.focus}${t.budget}`} scope="col" className="px-1 py-1 text-center font-normal text-[var(--text-secondary)]">
-                  {t.focus === 'math' ? 'Math' : 'Code'} · {t.budget}
+                  {FOCUS_LABEL[t.focus]} · {BUDGET_LABEL[t.budget]}
                 </th>
               ))}
             </tr>
@@ -189,7 +211,7 @@ function Legend({ sequential, maxAbs, fmt }: { sequential: boolean; maxAbs: numb
         ))}
       </span>
       <span className="tabular">{fmt(maxAbs)}</span>
-      {!sequential && <span className="ml-2">red = B lost ground · gray = no change · blue = gained</span>}
+      {!sequential && <span className="ml-2">red = lost ground · gray = no change · blue = gained</span>}
     </div>
   )
 }

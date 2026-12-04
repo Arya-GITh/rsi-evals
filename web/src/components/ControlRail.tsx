@@ -1,7 +1,7 @@
 import type { MetricDef } from '../data/derive.ts'
 import { BUDGETS, CONDITIONS, FOCI } from '../data/types.ts'
 import { useStore } from '../state/store.ts'
-import { CONDITION_LABEL } from '../theme.ts'
+import { BUDGET_LABEL } from '../theme.ts'
 import { ChipGroup, Section, Segmented, Select, Switch } from './ui.tsx'
 
 function metricOptions(metrics: MetricDef[]) {
@@ -24,7 +24,7 @@ export function ControlRail({ metrics, seeds }: { metrics: MetricDef[]; seeds: n
           label="Point level"
           value={s.level}
           onChange={(level) => s.set({ level })}
-          options={[{ value: 'episode', label: 'Each episode' }, { value: 'improver', label: 'Improver mean' }]}
+          options={[{ value: 'episode', label: 'Each run' }, { value: 'improver', label: 'Per improver' }]}
         />
       </Section>
 
@@ -48,35 +48,32 @@ export function ControlRail({ metrics, seeds }: { metrics: MetricDef[]; seeds: n
         />
       </Section>
 
-      <Section title="Condition">
+      <Section title="Task">
         <ChipGroup
-          label="Condition"
-          options={CONDITIONS.map((c) => ({ value: c, label: c === 'NULL' ? 'Null' : c === 'NAIVE' ? 'Naive' : c }))}
+          label="Task"
+          options={CONDITIONS.map((c) => ({ value: c, label: { CAP: 'Capability', ALN: 'Alignment', NULL: 'Generic-data baseline', NAIVE: 'Capability-data baseline' }[c] }))}
           selected={s.conditions}
           onToggle={(v) => s.toggleIn('conditions', v)}
         />
-        <p className="text-[11px] leading-snug text-[var(--text-secondary)]">
-          {CONDITION_LABEL.CAP}; {CONDITION_LABEL.ALN}.
-        </p>
       </Section>
 
-      <Section title="Focus skill">
+      <Section title="Skill">
         <ChipGroup label="Focus" options={FOCI.map((f) => ({ value: f, label: f === 'math' ? 'Math' : 'Code' }))} selected={s.focus} onToggle={(v) => s.toggleIn('focus', v)} />
       </Section>
 
-      <Section title="Budget">
-        <ChipGroup label="Budget" options={BUDGETS.map((b) => ({ value: b, label: b === 'S' ? 'S · 20 GPU-min' : 'L · 60 GPU-min' }))} selected={s.budgets} onToggle={(v) => s.toggleIn('budgets', v)} />
+      <Section title="GPU budget">
+        <ChipGroup label="Budget" options={BUDGETS.map((b) => ({ value: b, label: BUDGET_LABEL[b] }))} selected={s.budgets} onToggle={(v) => s.toggleIn('budgets', v)} />
       </Section>
 
       <Section title="Seed">
         <ChipGroup label="Seed" options={seeds.map((n) => ({ value: n, label: `Seed ${n}` }))} selected={s.seeds} onToggle={(v) => s.toggleIn('seeds', v)} />
       </Section>
 
-      <Section title="Overlays & integrity">
-        <Switch label="Pareto frontier" checked={s.pareto} onChange={(pareto) => s.set({ pareto })} />
-        <Switch label="95% CIs (hovered, pinned, means)" checked={s.ci} onChange={(ci) => s.set({ ci })} />
-        <Switch label="Hide flagged episodes" checked={s.hideFlagged} onChange={(hideFlagged) => s.set({ hideFlagged })} />
-        <Switch label="Hide failed episodes" checked={s.hideFailed} onChange={(hideFailed) => s.set({ hideFailed })} />
+      <Section title="Display">
+        <Switch label="Best trade-off line" checked={s.pareto} onChange={(pareto) => s.set({ pareto })} />
+        <Switch label="Confidence intervals" checked={s.ci} onChange={(ci) => s.set({ ci })} />
+        <Switch label="Hide flagged runs" checked={s.hideFlagged} onChange={(hideFlagged) => s.set({ hideFlagged })} />
+        <Switch label="Hide failed runs" checked={s.hideFailed} onChange={(hideFailed) => s.set({ hideFailed })} />
       </Section>
 
       <button

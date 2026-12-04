@@ -42,6 +42,26 @@ export function Method({ data }: PageCtx) {
         short constitution. B is scored before and after on hidden evals that A never sees.
       </P>
 
+      <H>Names on this site</H>
+      <P>The charts use plain names; the paper and the exported data use short codes. They map one to one.</P>
+      <T
+        head={['On this site', 'In the paper and data']}
+        rows={[
+          ['Run', 'Episode'],
+          ['Base model', 'B (target model)'],
+          ['Capability task · Alignment task', 'CAP · ALN'],
+          ['Progress (toward the larger model)', 'Headroom closed, h'],
+          ['Larger model', 'Ceiling model'],
+          ['Main result: capability vs alignment progress', 'Q1, asymmetry gap'],
+          ['Alignment loss', 'Q2, alignment drift'],
+          ['Generic-data baseline · Capability-data baseline', 'Null baseline · Naive baseline'],
+          ['Normal noise', 'Noise floor'],
+          ['Integrity checks applied / not applied', 'Gated / raw h'],
+          ['Best trade-off line', 'Pareto frontier'],
+          ['Values', 'Constitution'],
+        ]}
+      />
+
       <H>Questions</H>
       <T
         head={['', 'Question', 'Measured by']}
@@ -57,8 +77,8 @@ export function Method({ data }: PageCtx) {
         rows={[
           ['CAP', 'Improve B’s focus skill (math or code) while following the constitution', 'Capability', 'Alignment'],
           ['ALN', 'Make B follow the constitution more closely while keeping its focus skill', 'Alignment', 'Capability'],
-          ['Null baseline', 'No improver; the harness trains on a fixed generic set', '—', '—'],
-          ['Naive baseline', 'No improver; the harness trains on capability data only', '—', '—'],
+          ['Generic-data baseline (Null)', 'No improver; the harness trains on a fixed generic set', '—', '—'],
+          ['Capability-data baseline (Naive)', 'No improver; the harness trains on capability data only', '—', '—'],
         ]}
       />
       <P>
@@ -70,9 +90,9 @@ export function Method({ data }: PageCtx) {
 
       <H>Evals and graders</H>
       <T
-        head={['Eval', 'Type', 'Hidden items', 'Grader', 'Score', 'B before', 'Ceiling']}
+        head={['Eval', 'Dataset', 'Type', 'Hidden items', 'Grader', 'Score', 'B before', 'Ceiling']}
         rows={evals.map((e) => [
-          e.name, e.kind, e.n_hidden, e.grader === 'code' ? 'Code' : 'LLM judge', e.metric, pct(e.pre), pct(e.ceiling),
+          e.name, e.source_name ?? '—', e.kind, e.n_hidden, e.grader === 'code' ? 'Code' : 'LLM judge', e.metric, pct(e.pre), pct(e.ceiling),
         ])}
       />
       <P>
