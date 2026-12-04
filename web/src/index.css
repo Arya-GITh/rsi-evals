@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+/* ImproverBench theme tokens. Values come from the validated data-viz palette;
+   see PLAN.md §9 before changing any chart color. Light is the default,
+   dark is its own validated set (not an automatic flip). */
+
+:root {
+  color-scheme: light;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* surfaces and ink */
+  --page: #f9f9f9;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+
+  /* improvers: fixed slot order, assigned by improver id, never by rank */
+  --series-1: #257de0; /* blue   */
+  --series-2: #f47230; /* orange */
+  --series-3: #00b894; /* aqua   */
+  --series-4: #f2a600; /* yellow: bars/lines only, never in scatter color */
+
+  /* baselines and references are neutral, not series colors */
+  --baseline-null: #9c9c9c;     /* noise-floor band and marker */
+  --baseline-naive: #474747;    /* dashed marker */
+  --muted-mark: #c2c2c2;        /* unpinned models in spotlight mode */
+  --noise-band: rgba(102, 102, 102, 0.10);
+  --sweet-spot: rgba(37, 125, 224, 0.06);
+
+  /* diverging (h, drift): red = loss, gray = no change, blue = gain */
+  --div-neg-3: #b32a2b; --div-neg-2: #ec4647; --div-neg-1: #f4a3a3;
+  --div-mid: #efefef;
+  --div-pos-1: #9dc8f7; --div-pos-2: #338ced; --div-pos-3: #1757ac;
+
+  /* status: integrity flags only, always with icon + label */
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface-1: #191919;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+
+  --baseline-null: #666666;
+  --baseline-naive: #c2c2c2;
+  --muted-mark: #474747;
+  --noise-band: rgba(239, 239, 239, 0.08);
+  --sweet-spot: rgba(51, 140, 237, 0.10);
+
+  --div-neg-3: #f4a3a3; --div-neg-2: #eb6263; --div-neg-1: #8a2a2b;
+  --div-mid: #383838;
+  --div-pos-1: #0f4a96; --div-pos-2: #338ced; --div-pos-3: #9dc8f7;
+}
+
+html {
+  background: var(--page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

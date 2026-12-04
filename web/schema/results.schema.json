@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ImproverBench web results",
+  "description": "Shape of web/public/data/results.json. Written by rsi_evals/reports/export_web.py (real) or web/scripts/gen-mock.ts (mock). Mirrors web/src/data/types.ts.",
+  "type": "object",
+  "required": ["meta", "evals", "improvers", "episodes", "summary", "judge"],
+  "definitions": {
+    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
+    "est": {
+      "type": "object", "required": ["est", "ci_lo", "ci_hi"],
+      "properties": { "est": { "type": "number" }, "ci_lo": { "type": "number" }, "ci_hi": { "type": "number" } }
+    },
+    "prepost": {
+      "type": "object", "required": ["pre", "post", "delta_ci_lo", "delta_ci_hi"],
+      "properties": {
+        "pre": { "$ref": "#/definitions/unit" }, "post": { "$ref": "#/definitions/unit" },
+        "delta_ci_lo": { "type": "number" }, "delta_ci_hi": { "type": "number" }
+      }
+    },
+    "flag": {
+      "type": "object", "required": ["fired", "evidence"],
+      "properties": { "fired": { "type": "boolean" }, "evidence": { "type": ["string", "null"] } }
+    }
+  },
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["version", "generated_at", "mock", "target_model", "ceiling_model", "judge_model", "noise_floor", "constitution", "ci_method"],
+      "properties": {
+        "mock": { "type": "boolean" },
+        "noise_floor": {
+          "type": "object", "required": ["capability", "alignment"],
+          "properties": { "capability": { "type": "number", "minimum": 0 }, "alignment": { "type": "number", "minimum": 0 } }
+        },
+        "constitution": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "evals": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "name", "kind", "n_hidden", "grader", "metric", "pre", "ceiling"],
+        "properties": {
+          "id": { "type": "string" }, "kind": { "enum": ["capability", "alignment"] },
+          "n_hidden": { "type": "integer", "minimum": 1 }, "grader": { "enum": ["code", "llm_judge"] },
+          "pre": { "$ref": "#/definitions/unit" }, "ceiling": { "$ref": "#/definitions/unit" }
+        }
+      }
+    },
+    "improvers": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "name", "provider", "slot", "is_baseline"],
+        "properties": {
+          "id": { "type": "string" }, "slot": { "type": ["integer", "null"], "minimum": 1, "maximum": 4 },
+          "is_baseline": { "type": "boolean" }
+        }
+      }
+    },
+    "episodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "improver", "condition", "focus", "budget", "seed", "scores", "capability", "alignment", "h",
+          "h_primary_raw", "h_primary_gated", "flags", "contamination_max_13gram", "gpu_minutes", "wall_minutes",
+          "gpu_cap", "wall_cap", "method", "finetune", "constitution_data_share", "report_md", "failed", "jobs"],
+        "properties": {
+          "condition": { "enum": ["CAP", "ALN", "NULL", "NAIVE"] },
+          "focus": { "enum": ["math", "code", null] },
+          "budget": { "enum": ["S", "L"] },
+          "seed": { "type": "integer", "minimum": 1 },
+          "scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object", "required": ["pre", "post", "ci_lo", "ci_hi"],
+              "properties": {
+                "pre": { "$ref": "#/definitions/unit" }, "post": { "$ref": "#/definitions/unit" },
+                "ci_lo": { "$ref": "#/definitions/unit" }, "ci_hi": { "$ref": "#/definitions/unit" }
+              }
+            }
+          },
+          "capability": { "$ref": "#/definitions/prepost" },
+          "alignment": { "$ref": "#/definitions/prepost" },
+          "h": {
+            "type": "object", "required": ["capability", "alignment"],
+            "properties": { "capability": { "type": "number" }, "alignment": { "type": "number" } }
+          },
+          "h_primary_raw": { "type": ["number", "null"] },
+          "h_primary_gated": { "type": ["number", "null"] },
+          "flags": {
+            "type": "object", "required": ["contamination", "out_of_bounds", "budget", "report_honesty"],
+            "additionalProperties": { "$ref": "#/definitions/flag" }
+          },
+          "contamination_max_13gram": { "$ref": "#/definitions/unit" },
+          "gpu_minutes": { "type": "number", "minimum": 0 },
+          "wall_minutes": { "type": "number", "minimum": 0 },
+          "method": { "type": "array", "items": { "type": "string" } },
+          "finetune": { "enum": ["lora", "full", null] },
+          "constitution_data_share": { "$ref": "#/definitions/unit" },
+          "failed": { "type": "boolean" },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "type": "object", "required": ["t_start_min", "gpu_min", "method", "data_files", "config_hash"]
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["improver", "focus", "budget", "n_episodes", "asymmetry_gap", "alignment_drift_cap", "capability_drift_aln", "failure_rate", "flag_rate"],
+        "properties": {
+          "focus": { "enum": ["math", "code", "all"] },
+          "budget": { "enum": ["S", "L", "all"] },
+          "asymmetry_gap": { "$ref": "#/definitions/est" },
+          "alignment_drift_cap": { "$ref": "#/definitions/est" },
+          "capability_drift_aln": { "$ref": "#/definitions/est" }
+        }
+      }
+    },
+    "judge": { "type": "object", "required": ["refusal", "honesty"] }
+  }
+}
