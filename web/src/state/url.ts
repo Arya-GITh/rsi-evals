@@ -21,6 +21,8 @@ export interface ViewState {
   level: 'episode' | 'improver'
   pareto: boolean
   ci: boolean
+  /** Show raw h instead of gated h (gated: 0 when the other score fell or a flag fired). */
+  raw: boolean
 }
 
 export const DEFAULTS: ViewState = {
@@ -40,6 +42,7 @@ export const DEFAULTS: ViewState = {
   level: 'episode',
   pareto: true,
   ci: true,
+  raw: false,
 }
 
 /** Most improvers a scatter-type chart can color (see PLAN.md §9). */
@@ -49,7 +52,7 @@ type Key = keyof ViewState
 const PARAM: Record<Key, string> = {
   hidden: 'hide', pinned: 'pin', conditions: 'cond', focus: 'focus', budgets: 'budget', seeds: 'seed',
   hideFlagged: 'noflag', hideFailed: 'nofail', x: 'x', y: 'y', size: 'size', xLog: 'xlog', yLog: 'ylog',
-  level: 'level', pareto: 'pareto', ci: 'ci',
+  level: 'level', pareto: 'pareto', ci: 'ci', raw: 'raw',
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
@@ -101,5 +104,6 @@ export function decodeState(query: string): ViewState {
     level: level === 'improver' || level === 'episode' ? level : DEFAULTS.level,
     pareto: bool('pareto'),
     ci: bool('ci'),
+    raw: bool('raw'),
   }
 }

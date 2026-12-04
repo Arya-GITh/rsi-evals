@@ -1,27 +1,17 @@
 // C1, the hero chart: each episode (or improver mean) placed by two metrics,
 // by default Δ capability vs Δ alignment from B's starting point.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useWidth } from './useWidth.ts'
 import { line, scaleLinear, scaleLog, scaleSqrt } from 'd3'
 import type { MetricDef, Point } from '../data/derive.ts'
 import { formatValue, paretoFrontier, toPoints } from '../data/derive.ts'
 import type { Episode, FlagKey, Improver, Results } from '../data/types.ts'
 import { useStore } from '../state/store.ts'
+import type { ViewState } from '../state/url.ts'
 import { FLAG_META, improverColor } from '../theme.ts'
 
 const M = { top: 20, right: 28, bottom: 52, left: 68 }
-
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const [w, setW] = useState(800)
-  useEffect(() => {
-    if (!ref.current) return
-    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width))
-    ro.observe(ref.current)
-    return () => ro.disconnect()
-  }, [])
-  return [ref, w] as const
-}
 
 function tickFormat(kind: MetricDef['kind'], v: number): string {
   switch (kind) {
@@ -38,22 +28,28 @@ function axisTitle(m: MetricDef, log: boolean) {
   return `${m.label}${unit}${log ? ' · log' : ''}${better}`
 }
 
-/** Push labels apart vertically so none overlap. */
-function spread<T extends { y: number }>(items: T[], gap: number): T[] {
+/** Push labels apart vertically so none overlap, keeping them inside [0, max]. */
+function spread<T extends { y: number }>(items: T[], gap: number, max: number): T[] {
   const s = [...items].sort((a, b) => a.y - b.y)
   for (let i = 1; i < s.length; i++) if (s[i].y - s[i - 1].y < gap) s[i] = { ...s[i], y: s[i - 1].y + gap }
+  const last = s.length - 1
+  if (last >= 0 && s[last].y > max - 4) s[last] = { ...s[last], y: max - 4 }
+  for (let i = last - 1; i >= 0; i--) if (s[i + 1].y - s[i].y < gap) s[i] = { ...s[i], y: s[i + 1].y - gap }
   return s
 }
 
 export function TradeoffScatter({
-  results, episodes, metrics, improvers,
+  results, episodes, metrics, improvers, override,
 }: {
   results: Results
   episodes: Episode[]
   metrics: MetricDef[]
   improvers: Record<string, Improver>
+  /** Fixed axes/level for embedded copies (the Overview); the Explorer leaves it unset. */
+  override?: Partial<Pick<ViewState, 'x' | 'y' | 'size' | 'xLog' | 'yLog' | 'level'>>
 }) {
-  const s = useStore()
+  const store = useStore()
+  const s = override ? { ...store, ...override } : store
   const [wrapRef, width] = useWidth<HTMLDivElement>()
   const [tip, setTip] = useState<{ p: Point; px: number; py: number } | null>(null)
 
@@ -133,8 +129,8 @@ export function TradeoffScatter({
       }
       for (const p of best.values()) picks.push({ key: p.key, text: p.label, x: x(p.x), y: y(p.y), imp: p.improver })
     }
-    return spread(picks, 13)
-  }, [points, s.level, x, y])
+    return spread(picks, 13, ih)
+  }, [points, s.level, x, y, ih])
 
   const ticksX = x.ticks(xLog ? 5 : 7)
   const ticksY = y.ticks(yLog ? 5 : 6)

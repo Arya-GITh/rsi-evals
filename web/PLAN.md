@@ -147,8 +147,8 @@ The harness and the minimum run come first, so the site work is sized to fit aro
 
 | Phase | When | Done when |
 | :-- | :-- | :-- |
-| **P0: skeleton** | Dec 3 | schema, mock generator, store + URL sync, model chips, data table, C1 hero scatter |
-| **P1: the answers** | Dec 4 | C2 forest, C3 dumbbell, C4 drift, C5 heatmap, presets, raw/gated toggle, Overview + Method pages; hosted build up |
+| **P0: skeleton** ✅ | Dec 3 | schema, mock generator, store + URL sync, model chips, data table, C1 hero scatter |
+| **P1: the answers** ✅ (except hosting) | Dec 4 | C2 forest, C3 dumbbell, C4 drift, C5 heatmap, presets, raw/gated toggle, Overview + Method pages; hosted build up |
 | **P2: real data** | Dec 4 evening | exporter run on the minimum version (12 episodes + 2 baselines); site swapped to real JSON |
 | **P3: integrity + drill-down** | Dec 5, while the full matrix runs | C11, C12, C13, Episode page; re-export as cells finish |
 | **P4: depth** | Dec 5 if time, else after | C6 radar, C7 parallel coords, C8 beeswarm, C9, C10, custom composite, C14 3D, export |

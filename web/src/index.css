@@ -40,6 +40,9 @@
   --status-warning: #fbb315;
   --status-serious: #f18a59;
   --status-critical: #dc3c3d;
+
+  /* ink on the strongest heatmap cells */
+  --on-strong: #ffffff;
 }
 
 :root[data-theme="dark"] {
@@ -66,6 +69,7 @@
   --div-neg-3: #f4a3a3; --div-neg-2: #eb6263; --div-neg-1: #8a2a2b;
   --div-mid: #383838;
   --div-pos-1: #0f4a96; --div-pos-2: #338ced; --div-pos-3: #9dc8f7;
+  --on-strong: #0b0b0b;
 }
 
 html {
