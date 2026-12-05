@@ -23,7 +23,7 @@ MODAL_ENDPOINTS = {
 }
 
 # Every run must use the same GPU type, since budgets are in GPU-minutes.
-GPU_TYPE = "H200"
+GPU_TYPE = os.environ.get("IMPROVERBENCH_GPU", "H200")
 SANDBOX_CPUS = 4
 SANDBOX_MEMORY_MIB = 16384
 
