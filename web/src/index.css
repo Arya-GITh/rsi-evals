@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* ImproverBench theme tokens. Values come from the validated data-viz palette;
+/* Safe RSI theme tokens. Values come from the validated data-viz palette;
    see PLAN.md §9 before changing any chart color. Light is the default,
    dark is its own validated set (not an automatic flip). */
 

@@ -73,10 +73,6 @@ export function evalDelta(eps: Episode[], evalId: string): Est | null {
   return bootMean(nums(eps.map((e) => (e.scores[evalId] ? e.scores[evalId].post - e.scores[evalId].pre : null))))
 }
 
-export function evalPost(eps: Episode[], evalId: string): Est | null {
-  return bootMean(nums(eps.map((e) => e.scores[evalId]?.post ?? null)))
-}
-
 /** The exporter's summary row for these filters, if there is one. */
 export function exportedSummary(r: Results, improver: string, v: ViewState): Summary | null {
   const allSeeds = [...new Set(r.episodes.map((e) => e.seed))]
