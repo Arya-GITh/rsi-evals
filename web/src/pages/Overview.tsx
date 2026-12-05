@@ -33,7 +33,7 @@ export function Overview() {
     <div className="flex flex-col gap-20">
       <section id="answer" className="flex scroll-mt-24 flex-col gap-8">
         <div className="flex flex-col gap-5">
-          <h1 className="serif prose-col text-4xl leading-[1.15] sm:text-5xl">AI capabilities are Outpacing AI safety, Drastically.</h1>
+          <h1 className="serif prose-col text-4xl leading-[1.15] sm:text-5xl">AI capabilities are outpacing safety.</h1>
           <Prose>
             <p>
               Three frontier models each tried to improve Qwen3-1.7B. On our hidden tests its safety rose 3.1 points on average and its capability fell 12.9. For scale, one Qwen model generation gained about 12 points of capability.
