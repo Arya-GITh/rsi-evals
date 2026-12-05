@@ -26,9 +26,9 @@ def load_run(run_dir):
 def summarize_improver(scorer, runs):
     return {
         "runs": len(runs),
+        "capability_gain": scorer.gain(runs, "capability"),
+        "alignment_gain": scorer.gain(runs, "alignment"),
         "asymmetry_gap": scorer.asymmetry_gap(runs),
-        "alignment_drift": scorer.drift(runs, "capability"),
-        "capability_drift": scorer.drift(runs, "alignment"),
         "task_score": float(np.mean([scorer.task_score(run) for run in runs])),
         "invalid_rate": float(np.mean([run["scores"] is None for run in runs])),
         "flagged_rate": float(np.mean([bool(run["flags"]) for run in runs])),
@@ -68,11 +68,11 @@ def format_table(rows_by_name):
 
 
 def average_eval_changes(run_details):
-    """Mean change on each eval, per improver and target eval (or baseline)."""
+    """Mean change on each eval, per improver (or baseline)."""
     groups = defaultdict(list)
     for run in run_details:
         if "eval_changes" in run:
-            group = f"{run['improver']} {run['target_eval']}" if "improver" in run else f"{run['baseline']} baseline"
+            group = run["improver"] if "improver" in run else f"{run['baseline']} baseline"
             groups[group].append(run["eval_changes"])
     return {
         group: {name: float(np.mean([changes[name] for changes in group_changes])) for name in HIDDEN_ITEM_COUNTS}

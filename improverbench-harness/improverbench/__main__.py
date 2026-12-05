@@ -33,8 +33,8 @@ def plan_runs(version, mode):
             execute = partial(run_baseline, baseline=baseline, mode=mode, seed=seed)
             yield f"{baseline}_baseline_seed{seed}", details, execute
         for task, improver in product(build_tasks(plan["budgets"]), IMPROVER_MODELS):
-            name = f"{improver.split('/')[-1]}_{task.target_eval}_{task.budget}_seed{seed}"
-            details = {"improver": improver, "seed": seed, **asdict(task), "kind": task.kind}
+            name = f"{improver.split('/')[-1]}_{task.budget}_seed{seed}"
+            details = {"improver": improver, "seed": seed, **asdict(task)}
             execute = partial(run_episode, task=task, improver=improver, mode=mode, seed=seed)
             yield name, details, execute
 

@@ -40,5 +40,5 @@ python -m improverbench report                   # writes runs/<mode>/results.md
 | `eval_data.py`, `prepare.py` | Hidden test sets, dev splits, training pool and headroom check |
 | `evaluation.py`, `graders.py`, `judge.py` | Sampling and grading |
 | `integrity.py`, `contamination.py` | Integrity flags |
-| `metrics.py`, `report.py` | Headroom closed, asymmetry gap, drift and confidence intervals |
+| `metrics.py`, `report.py` | Headroom closed per kind, asymmetry gap and confidence intervals |
 | `container_tools/` | Scripts that run on the GPU, also available to the improver |
