@@ -7,6 +7,7 @@ import modal
 from .config import CONTAINER_TOOLS_DIR, GPU_TYPE, TARGET_MODEL
 
 TIMEOUT_EXIT_CODE = 124
+SANDBOX_GONE = (modal.exception.NotFoundError, modal.exception.ConflictError)
 MAX_CONTAINER_SECONDS = 24 * 3600
 
 IMAGE = (
@@ -79,9 +80,12 @@ class Container:
         self.close()
 
     def close(self):
-        if "/workspace" in self.volumes:
-            self.run(["sync", "/workspace"])
-        self.sandbox.terminate()
+        try:
+            if "/workspace" in self.volumes:
+                self.run(["sync", "/workspace"])
+            self.sandbox.terminate()
+        except SANDBOX_GONE:
+            pass  # it already shut down
 
     def run(self, command, timeout=None, stdin="", env=None):
         """Returns (exit code, combined stdout and stderr)."""

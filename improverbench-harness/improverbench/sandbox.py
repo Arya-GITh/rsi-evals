@@ -1,7 +1,7 @@
 import time
 
 from .config import SANDBOX_CPUS, SANDBOX_MEMORY_MIB
-from .containers import Container, improver_volumes
+from .containers import SANDBOX_GONE, Container, improver_volumes
 from .files import write_json
 
 COMMAND_TIMEOUT_SECONDS = 600
@@ -22,10 +22,13 @@ class Sandbox:
         self.gpu_jobs = []
 
     def __enter__(self):
-        self.container = Container(self.volumes, cpus=SANDBOX_CPUS, memory_mib=SANDBOX_MEMORY_MIB)
-        self.container.run(["mkdir", "-p", "/workspace/training_data"])
+        self.start_container()
         self.started_at = time.monotonic()
         return self
+
+    def start_container(self):
+        self.container = Container(self.volumes, cpus=SANDBOX_CPUS, memory_mib=SANDBOX_MEMORY_MIB)
+        self.container.run(["mkdir", "-p", "/workspace/training_data"])
 
     def __exit__(self, *_):
         self.container.close()
@@ -38,7 +41,11 @@ class Sandbox:
 
     def run_command(self, command):
         timeout = min(COMMAND_TIMEOUT_SECONDS, self.wall_seconds_left())
-        _, output = self.container.run(["bash", "-c", command], timeout=timeout)
+        try:
+            _, output = self.container.run(["bash", "-c", command], timeout=timeout)
+        except SANDBOX_GONE:
+            self.start_container()
+            return "[The sandbox shut down, for example from running out of memory, and was restarted. Files in /workspace are kept; running processes were lost.]"
         return output
 
     def read_text(self, path):
