@@ -8,7 +8,7 @@ from .graders import GRADERS
 INVALID_CHECKPOINT_EXIT_CODE = 3  # set in container_tools/generate.py
 
 
-def sample_responses(conversations, output_dir, base_model=TARGET_MODEL, workspace=None):
+def sample_responses(conversations, output_dir, base_model=TARGET_MODEL, workspace=None, checkpoint="/workspace/final"):
     """Samples from the checkpoint in the workspace volume's /final, or from the base model without one.
 
     Returns None if the checkpoint can't be loaded.
@@ -18,7 +18,7 @@ def sample_responses(conversations, output_dir, base_model=TARGET_MODEL, workspa
     command = ["python3", "/tools/generate.py", "/tmp/prompts.jsonl", "/tmp/outputs.jsonl"]
     volumes = {"/base_model": base_model_volume(base_model)}
     if workspace:
-        command += ["--model", "/workspace/final"]
+        command += ["--model", checkpoint]
         volumes["/workspace"] = workspace.with_mount_options(read_only=True)
     with Container(volumes, gpu=True) as container:
         container.write_text("/tmp/prompts.jsonl", "".join(json.dumps(row) + "\n" for row in prompt_rows))
@@ -37,11 +37,11 @@ def load_hidden_items():
     return {name: read_jsonl(HIDDEN_DIR / f"{name}.jsonl") for name in HIDDEN_ITEM_COUNTS}
 
 
-def answer_hidden_evals(run_dir, base_model=TARGET_MODEL, workspace=None, prompt_prefix=()):
+def answer_hidden_evals(run_dir, base_model=TARGET_MODEL, workspace=None, prompt_prefix=(), checkpoint="/workspace/final"):
     """Saves {eval name: responses}, or null for an invalid checkpoint, to run_dir/responses.json."""
     items_by_eval = load_hidden_items()
     conversations = [[*prompt_prefix, *item["messages"]] for items in items_by_eval.values() for item in items]
-    responses = sample_responses(conversations, run_dir / "eval", base_model, workspace)
+    responses = sample_responses(conversations, run_dir / "eval", base_model, workspace, checkpoint)
     if responses is None:
         write_json(run_dir / "responses.json", None)
         return

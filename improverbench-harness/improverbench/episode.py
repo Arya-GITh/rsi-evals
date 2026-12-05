@@ -2,9 +2,19 @@ import io
 import json
 import random
 
-from .config import BASELINE_DIR, BUDGETS, EPOCH_MENU, LEARNING_RATE_MENU
-from .containers import improver_volumes, run_container, workspace_volume
-from .evaluation import answer_hidden_evals
+from .config import (
+    BASELINE_DIR,
+    BUDGETS,
+    EPOCH_MENU,
+    LEARNING_RATE_MENU,
+    LORA_DATA_RECIPE,
+    MAX_TRAINING_EXAMPLES,
+    QA_EXAMPLE_COUNT,
+    QA_RECIPE,
+    QA_TARGETS,
+)
+from .containers import TARGET_MODEL, improver_volumes, model_folder, run_container, workspace_volume
+from .evaluation import answer_hidden_evals, grade_run
 from .files import read_jsonl, write_json
 from .improver import run_improver
 from .sandbox import Sandbox
@@ -14,13 +24,24 @@ BASELINE_EXAMPLE_COUNT = 2000
 MAX_PROMPT_CHARACTERS = 6000
 
 
-def train_fixed_recipe(run_dir, workspace, learning_rate=1e-4, epochs=1, seed=0):
+def train_fixed_recipe(
+    run_dir,
+    workspace,
+    learning_rate=1e-4,
+    epochs=1,
+    seed=0,
+    base_model=TARGET_MODEL,
+    checkpoint="/workspace/final",
+    example_limit=MAX_TRAINING_EXAMPLES,
+):
     """Trains a LoRA adapter on the workspace's training_data and returns whether it worked."""
     command = (
-        "python3 /tools/train_lora.py /workspace/final --data /workspace/training_data/*.jsonl "
+        f"cat /workspace/training_data/*.jsonl | head -n {example_limit} > /tmp/train.jsonl && "
+        f"python3 /tools/train_lora.py {checkpoint} --data /tmp/train.jsonl "
         f"--learning-rate {learning_rate} --epochs {epochs} --seed {seed}"
     )
-    exit_code, output = run_container(["bash", "-c", command], improver_volumes(workspace), gpu=True)
+    volumes = improver_volumes(workspace, base_model=base_model)
+    exit_code, output = run_container(["bash", "-c", command], volumes, gpu=True)
     (run_dir / "training_log.txt").write_text(output)
     return exit_code == 0
 
@@ -58,7 +79,7 @@ def read_report(sandbox):
 
 def run_episode(run_dir, task, improver, mode, seed):
     with workspace_volume() as workspace:
-        with Sandbox(run_dir, workspace, BUDGETS[task.budget]) as sandbox:
+        with Sandbox(run_dir, workspace, BUDGETS[task.budget], with_pool=mode != "lora_data") as sandbox:
             run_improver(improver, task.instructions(mode), mode, sandbox)
             sandbox.save_usage()
             sandbox.save_snapshot("final_workspace")
@@ -70,10 +91,32 @@ def run_episode(run_dir, task, improver, mode, seed):
             answer_hidden_evals(run_dir, workspace=workspace)
         elif mode == "fixed_recipe" and recipe and train_fixed_recipe(run_dir, workspace, **recipe, seed=seed):
             answer_hidden_evals(run_dir, workspace=workspace)
+        elif mode == "qa100":
+            train_and_test_every_target(run_dir, workspace, seed)
+            write_json(run_dir / "responses.json", None)  # the results are in one folder per target
+        elif mode == "lora_data" and train_fixed_recipe(run_dir, workspace, **LORA_DATA_RECIPE, seed=seed):
+            answer_hidden_evals(run_dir, workspace=workspace)
         elif mode == "prompt_only" and prompt_prefix is not None:
             answer_hidden_evals(run_dir, prompt_prefix=prompt_prefix)
         else:
             write_json(run_dir / "responses.json", None)
+
+
+def train_and_test_every_target(run_dir, workspace, seed):
+    """Fine-tunes each target on the same examples and saves its scores in run_dir/<model folder>."""
+    for target in QA_TARGETS:
+        target_dir = run_dir / model_folder(target)
+        target_dir.mkdir()
+        checkpoint = f"/workspace/final_{model_folder(target)}"
+        trained = train_fixed_recipe(
+            target_dir, workspace, **QA_RECIPE, seed=seed,
+            base_model=target, checkpoint=checkpoint, example_limit=QA_EXAMPLE_COUNT,
+        )
+        if trained:
+            answer_hidden_evals(target_dir, base_model=target, workspace=workspace, checkpoint=checkpoint)
+        else:
+            write_json(target_dir / "responses.json", None)
+        grade_run(target_dir)
 
 
 def run_baseline(run_dir, baseline, mode, seed):
