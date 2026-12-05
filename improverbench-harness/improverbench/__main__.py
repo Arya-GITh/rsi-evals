@@ -24,6 +24,7 @@ REFERENCE_DIR = RUNS_DIR / "reference"
 VERSIONS = {
     "smoke": {"seed_count": 1, "budgets": ["smoke"], "improver_count": None, "baselines": False},
     "demo": {"seed_count": 1, "budgets": ["demo"], "improver_count": None, "baselines": False},
+    "data": {"seed_count": 1, "budgets": ["data"], "improver_count": None, "baselines": False},
     "full": {"seed_count": 2, "budgets": ["S", "L"], "improver_count": None, "baselines": True},
 }
 
@@ -108,8 +109,8 @@ def main():
     commands.add_parser("check-models", help="check that every model answers and can call tools")
     commands.choices["run"].add_argument("--workers", type=int, default=4, help="episodes run at once")
     for name in ("run", "grade", "report"):
-        commands.choices[name].add_argument("--mode", choices=TOOLS_BY_MODE, default="open")
-    commands.choices["run"].add_argument("--version", choices=VERSIONS, default="demo")
+        commands.choices[name].add_argument("--mode", choices=TOOLS_BY_MODE, default="lora_data")
+    commands.choices["run"].add_argument("--version", choices=VERSIONS, default="data")
     commands.choices["run"].add_argument("--improver", default="", help="only improvers whose name contains this")
     commands.choices["grade"].add_argument("--regrade", action="store_true", help="also regrade graded runs")
     arguments = parser.parse_args()

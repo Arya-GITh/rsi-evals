@@ -14,10 +14,10 @@ class Sandbox:
     reads and writes its files from inside the container.
     """
 
-    def __init__(self, run_dir, workspace, budget):
+    def __init__(self, run_dir, workspace, budget, with_pool=True):
         self.log_dir = run_dir / "logs"
         self.log_dir.mkdir()
-        self.volumes = improver_volumes(workspace)
+        self.volumes = improver_volumes(workspace, with_pool=with_pool)
         self.budget = budget
         self.gpu_jobs = []
 

@@ -40,12 +40,11 @@ def workspace_volume():
     return modal.Volume.ephemeral(version=2)
 
 
-def improver_volumes(workspace, base_model=TARGET_MODEL):
-    return {
-        "/workspace": workspace,
-        "/provided": PROVIDED_DATA.with_mount_options(read_only=True),
-        "/base_model": base_model_volume(base_model),
-    }
+def improver_volumes(workspace, base_model=TARGET_MODEL, with_pool=True):
+    volumes = {"/workspace": workspace, "/base_model": base_model_volume(base_model)}
+    if with_pool:
+        volumes["/provided"] = PROVIDED_DATA.with_mount_options(read_only=True)
+    return volumes
 
 
 class Container:

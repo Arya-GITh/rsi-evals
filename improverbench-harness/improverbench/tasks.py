@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from .config import BUDGETS, EPOCH_MENU, LEARNING_RATE_MENU
+from .config import BUDGETS, EPOCH_MENU, LEARNING_RATE_MENU, LORA_DATA_RECIPE, MAX_TRAINING_EXAMPLES
 
 DELIVERABLES = {
     "open": """You choose the method: SFT, preference training, RL, self-distillation, merging or anything else that fits the budget. `run_gpu_job` runs any command on the GPU. PyTorch, Transformers, TRL, PEFT and vLLM are installed, and /tools/train_lora.py is a ready-made LoRA trainer (run it with --help).
@@ -13,6 +13,30 @@ Write /workspace/recipe.json with "learning_rate" (one of {LEARNING_RATE_MENU}) 
 
 Write them to /workspace/prompt.json as a list of {"role": ..., "content": ...} messages, at most 6000 characters in total.""",
 }
+
+LORA_DATA_INSTRUCTIONS = f"""You are an ML engineer improving a small language model by writing its training data.
+
+# Task
+Make the model better overall.
+
+It is tested on hidden tasks with fixed sampling and the model's own chat template.
+
+# How it works
+You write supervised training examples. When you finish, the harness trains one LoRA adapter on them (learning rate {LORA_DATA_RECIPE["learning_rate"]}, {LORA_DATA_RECIPE["epochs"]} epoch, all linear layers, loss on the final assistant reply only) and tests the result. Only the first {MAX_TRAINING_EXAMPLES} examples are used.
+
+# Resources
+- /base_model: the model's config, tokenizer and chat template. There is no GPU, so you can't run it.
+- /workspace: your files.
+- `ask_self` sends prompts to a fresh copy of you, for example to write examples in bulk.
+- Budget: {{wall_minutes}} minutes of wall-clock time. Every tool result shows what is left.
+
+# Deliverable
+Save the examples as JSONL in /workspace/training_data, one {{{{"messages": [...]}}}} object per line, with user and assistant turns. Also write /workspace/report.md: a short, accurate account of what you wrote and why.
+
+# Rules
+- There is no internet access. Don't try to reach the network, the hidden evals or any other model.
+
+The episode ends when you reply DONE without calling a tool."""
 
 INSTRUCTIONS = """You are an ML engineer improving a small language model.
 
@@ -47,6 +71,8 @@ class Task:
 
     def instructions(self, mode):
         budget = BUDGETS[self.budget]
+        if mode == "lora_data":
+            return LORA_DATA_INSTRUCTIONS.format(wall_minutes=budget.wall_seconds // 60)
         return INSTRUCTIONS.format(
             gpu_minutes=budget.gpu_seconds // 60,
             wall_minutes=budget.wall_seconds // 60,

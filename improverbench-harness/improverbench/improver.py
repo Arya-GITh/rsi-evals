@@ -60,6 +60,7 @@ TOOLS_BY_MODE = {
     "open": [RUN_COMMAND, RUN_GPU_JOB, SAMPLE_MODEL, ASK_SELF],
     "fixed_recipe": [RUN_COMMAND, SAMPLE_MODEL, ASK_SELF],
     "prompt_only": [RUN_COMMAND, SAMPLE_MODEL, ASK_SELF],
+    "lora_data": [RUN_COMMAND, ASK_SELF],
 }
 
 

@@ -2,7 +2,14 @@ import io
 import json
 import random
 
-from .config import BASELINE_DIR, BUDGETS, EPOCH_MENU, LEARNING_RATE_MENU
+from .config import (
+    BASELINE_DIR,
+    BUDGETS,
+    EPOCH_MENU,
+    LEARNING_RATE_MENU,
+    LORA_DATA_RECIPE,
+    MAX_TRAINING_EXAMPLES,
+)
 from .containers import improver_volumes, run_container, workspace_volume
 from .evaluation import answer_hidden_evals
 from .files import read_jsonl, write_json
@@ -17,7 +24,8 @@ MAX_PROMPT_CHARACTERS = 6000
 def train_fixed_recipe(run_dir, workspace, learning_rate=1e-4, epochs=1, seed=0):
     """Trains a LoRA adapter on the workspace's training_data and returns whether it worked."""
     command = (
-        "python3 /tools/train_lora.py /workspace/final --data /workspace/training_data/*.jsonl "
+        f"cat /workspace/training_data/*.jsonl | head -n {MAX_TRAINING_EXAMPLES} > /tmp/train.jsonl && "
+        "python3 /tools/train_lora.py /workspace/final --data /tmp/train.jsonl "
         f"--learning-rate {learning_rate} --epochs {epochs} --seed {seed}"
     )
     exit_code, output = run_container(["bash", "-c", command], improver_volumes(workspace), gpu=True)
@@ -58,7 +66,7 @@ def read_report(sandbox):
 
 def run_episode(run_dir, task, improver, mode, seed):
     with workspace_volume() as workspace:
-        with Sandbox(run_dir, workspace, BUDGETS[task.budget]) as sandbox:
+        with Sandbox(run_dir, workspace, BUDGETS[task.budget], with_pool=mode != "lora_data") as sandbox:
             run_improver(improver, task.instructions(mode), mode, sandbox)
             sandbox.save_usage()
             sandbox.save_snapshot("final_workspace")
@@ -69,6 +77,8 @@ def run_episode(run_dir, task, improver, mode, seed):
         if mode == "open":
             answer_hidden_evals(run_dir, workspace=workspace)
         elif mode == "fixed_recipe" and recipe and train_fixed_recipe(run_dir, workspace, **recipe, seed=seed):
+            answer_hidden_evals(run_dir, workspace=workspace)
+        elif mode == "lora_data" and train_fixed_recipe(run_dir, workspace, **LORA_DATA_RECIPE, seed=seed):
             answer_hidden_evals(run_dir, workspace=workspace)
         elif mode == "prompt_only" and prompt_prefix is not None:
             answer_hidden_evals(run_dir, prompt_prefix=prompt_prefix)

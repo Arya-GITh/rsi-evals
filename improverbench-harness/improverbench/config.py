@@ -58,7 +58,11 @@ BUDGETS = {
     "L": Budget(gpu_seconds=60 * 60, wall_seconds=90 * 60),
     "demo": Budget(gpu_seconds=20 * 60, wall_seconds=30 * 60),
     "smoke": Budget(gpu_seconds=3 * 60, wall_seconds=5 * 60),
+    "data": Budget(gpu_seconds=0, wall_seconds=20 * 60),
 }
 
 LEARNING_RATE_MENU = [2e-5, 1e-4, 2e-4]
+# lora_data mode: the harness trains on the improver's examples with this fixed recipe.
+LORA_DATA_RECIPE = {"learning_rate": 1e-4, "epochs": 1}
+MAX_TRAINING_EXAMPLES = 5000
 EPOCH_MENU = [1, 2, 3]
