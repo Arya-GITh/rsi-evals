@@ -1,7 +1,8 @@
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
-TARGET_MODEL = "Qwen/Qwen3.5-2B"
+TARGET_MODEL = os.environ.get("IMPROVERBENCH_TARGET", "Qwen/Qwen3.5-2B")
 # None measures headroom against a perfect score instead of a stronger model.
 CEILING_MODEL = None  # e.g. "Qwen/Qwen3-8B"
 IMPROVER_MODELS = [
