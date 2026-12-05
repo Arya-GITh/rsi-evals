@@ -14,7 +14,7 @@ export function Matrix({ data, episodes, improvers }: PageCtx) {
       </section>
       <ViewBar improvers={data.improvers} scatter={false} />
       <HeadroomHeatmap scope={episodes} improvers={improvers} allImprovers={data.improvers} />
-      <DataTable episodes={episodes} improvers={data.improvers} />
+      <DataTable episodes={episodes} improvers={data.improvers} noiseFloor={data.meta.noise_floor} />
     </div>
   )
 }
