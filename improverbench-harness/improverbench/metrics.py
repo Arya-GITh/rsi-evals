@@ -50,7 +50,7 @@ class Scorer:
         for name, headroom in self.headroom.items():
             if headroom <= 0:
                 raise ValueError(f"The target model has no headroom on {name}")
-        self.noise_floor = {kind: self.measure_noise_floor(null_runs, kind) for kind in EVALS_BY_KIND}
+        self.noise_floor = null_runs and {kind: self.measure_noise_floor(null_runs, kind) for kind in EVALS_BY_KIND}
 
     def change(self, run, kind, sample=ALL_ITEMS):
         return mean_score(run["scores"], kind, sample) - mean_score(self.target_scores, kind, sample)

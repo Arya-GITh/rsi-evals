@@ -91,8 +91,6 @@ def write_report(mode_dir, reference_dir):
             runs_by_improver[run["improver"]].append(run)
         else:
             runs_by_baseline[run["baseline"]].append(run)
-    if not runs_by_baseline["null"]:
-        raise ValueError("The null baseline must be run and graded first: it sets the noise floor")
 
     ceiling_scores = load_scores(reference_dir / "ceiling") if CEILING_MODEL else None
     scorer = Scorer(load_scores(reference_dir / "target"), ceiling_scores, runs_by_baseline["null"])

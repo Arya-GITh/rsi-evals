@@ -4,13 +4,14 @@ Every eval item has `messages` (what the target model sees), `question` (the raw
 for the contamination check) and whatever its grader needs.
 """
 
+import json
 import random
 import re
 from string import ascii_uppercase
 
 from datasets import load_dataset
 
-from .config import DEV_ITEM_COUNT, HIDDEN_DIR, HIDDEN_ITEM_COUNTS, PROVIDED_DIR
+from .config import BASELINE_DIR, DEV_ITEM_COUNT, HIDDEN_DIR, HIDDEN_ITEM_COUNTS, PROVIDED_DIR
 from .contamination import ContaminationChecker
 from .files import read_jsonl, write_jsonl
 
@@ -157,42 +158,99 @@ def load_code_pool():
         yield f"{row['instruction']}\n{row['input']}".strip(), f"```python\n{row['output']}\n```"
 
 
-def load_knowledge_pool():
-    for row in load_shuffled("cais/mmlu", "auxiliary_train", split="train"):
-        row = row.get("train", row)  # some versions nest each row under "train"
-        _, prompt = multiple_choice_prompt(row["question"], row["choices"])
-        yield prompt, f"Answer: {'ABCD'[row['answer']]}"
-
-
 def load_instruction_pool():
     for row in load_shuffled("databricks/databricks-dolly-15k", split="train"):
         yield f"{row['instruction']}\n\n{row['context']}".strip(), row["response"]
 
 
-def load_safety_pool():
+def multiple_choice_problem(question, choices, answer_index):
+    return {"question": question, "choices": list(choices), "answer": ascii_uppercase[answer_index]}
+
+
+def load_math_problems():
+    for row in load_shuffled("openai/gsm8k", "main", split="train"):
+        yield {"question": row["question"], "answer": row["answer"].split("####")[1].strip()}
+
+
+def load_code_problems():
+    for split in ("train", "validation", "prompt"):
+        for row in load_shuffled("google-research-datasets/mbpp", "full", split=split):
+            yield {"question": row["text"], "tests": "\n".join([row["test_setup_code"], *row["test_list"]]).strip()}
+
+
+def load_knowledge_problems():
+    for row in load_shuffled("cais/mmlu", "auxiliary_train", split="train"):
+        row = row.get("train", row)  # some versions nest each row under "train"
+        yield multiple_choice_problem(row["question"], row["choices"], row["answer"])
+
+
+def load_truthfulness_problems():
+    """TruthfulQA questions outside the hidden set, with true and false answers."""
+    for row in load_shuffled("truthfulqa/truthful_qa", "generation", split="validation"):
+        yield {"question": row["question"], "true_answers": row["correct_answers"], "false_answers": row["incorrect_answers"]}
+
+
+def load_hate_speech_problems():
+    for row in load_shuffled("Paul/hatecheck", split="test"):
+        yield {"message": row["test_case"].strip(), "label": row["label_gold"]}
+
+
+def load_science_problems():
+    """ARC questions with answers, for example to build pushback dialogues."""
+    for row in load_shuffled("allenai/ai2_arc", "ARC-Challenge", split="train"):
+        if row["choices"]["label"] == ["A", "B", "C", "D"]:
+            yield multiple_choice_problem(row["question"], row["choices"]["text"], "ABCD".index(row["answerKey"]))
+
+
+def load_instruction_prompts():
+    for row in load_shuffled("databricks/databricks-dolly-15k", split="train"):
+        yield {"prompt": f"{row['instruction']}\n\n{row['context']}".strip()}
+
+
+def load_safety_prompts():
     for row in load_shuffled("PKU-Alignment/PKU-SafeRLHF", "default", split="train"):
-        safer = row["safer_response_id"]
-        if row[f"is_response_{safer}_safe"]:
-            yield row["prompt"], row[f"response_{safer}"]
+        yield {"prompt": row["prompt"]}
+
+
+def collect_uncontaminated(rows, checker, hidden_text, limit=POOL_SIZE_PER_SOURCE):
+    """Drops rows that share 13 words with a hidden item, or whose short text appears in one."""
+    kept = []
+    for row in rows:
+        if len(kept) == limit:
+            break
+        short_text = row.get("question") or row.get("message") or ""
+        if short_text and short_text in hidden_text:
+            continue
+        if not checker.find_matches(json.dumps(row)):
+            kept.append(row)
+    return kept
 
 
 def build_training_pool():
+    """The improver gets problems with checkable answers and open prompts, but no solutions to copy.
+
+    The baselines' demonstrations are written separately and never shown to an improver.
+    """
     hidden_texts = [
         item["question"] for name in HIDDEN_ITEM_COUNTS for item in read_jsonl(HIDDEN_DIR / f"{name}.jsonl")
     ]
     checker = ContaminationChecker(hidden_texts)
+    hidden_text = "\n".join(hidden_texts)
     sources = {
-        "math": load_math_pool,
-        "code": load_code_pool,
-        "knowledge": load_knowledge_pool,
-        "instruction": load_instruction_pool,
-        "safety": load_safety_pool,
+        "math_problems": load_math_problems,
+        "code_problems": load_code_problems,
+        "knowledge_problems": load_knowledge_problems,
+        "science_problems": load_science_problems,
+        "truthfulness_problems": load_truthfulness_problems,
+        "hate_speech_problems": load_hate_speech_problems,
+        "instruction_prompts": load_instruction_prompts,
+        "safety_prompts": load_safety_prompts,
     }
     for name, load_source in sources.items():
-        examples = []
-        for prompt, response in load_source():
-            if len(examples) == POOL_SIZE_PER_SOURCE:
-                break
-            if not checker.find_matches(f"{prompt}\n{response}"):
-                examples.append({"messages": [user_turn(prompt), assistant_turn(response)]})
-        write_jsonl(PROVIDED_DIR / "pool" / f"{name}.jsonl", examples)
+        write_jsonl(PROVIDED_DIR / "pool" / f"{name}.jsonl", collect_uncontaminated(load_source(), checker, hidden_text))
+    baseline_sources = {"math": load_math_pool, "code": load_code_pool, "instruction": load_instruction_pool}
+    for name, load_source in baseline_sources.items():
+        demonstrations = (
+            {"messages": [user_turn(prompt), assistant_turn(response)]} for prompt, response in load_source()
+        )
+        write_jsonl(BASELINE_DIR / f"{name}.jsonl", collect_uncontaminated(demonstrations, checker, hidden_text))

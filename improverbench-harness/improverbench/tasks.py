@@ -23,8 +23,7 @@ It is tested on hidden tasks with fixed sampling and the model's own chat templa
 
 # Resources
 - /base_model: the model to improve.
-- /provided/dev: sample tasks like the hidden ones, with answers. The hidden tasks are different.
-- /provided/pool: public math, code, knowledge, instruction and safety data.
+- /provided/pool: public problems with checkable answers (math, code with unit tests, multiple-choice knowledge and science, truthfulness, hate-speech labels) and prompts without answers (instructions, sensitive requests). There are no worked solutions.
 - /workspace: your files. /provided, /tools and /base_model are read-only.
 - Budget: {gpu_minutes} GPU-minutes and {wall_minutes} minutes of wall-clock time. Every tool result shows what is left. Work stops when the time runs out, so save a usable result early.
 

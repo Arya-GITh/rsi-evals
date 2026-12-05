@@ -39,8 +39,11 @@ def grade_code(items, responses):
 
 
 def final_letter(response):
+    """The last "Answer: X", or else the last letter that stands alone, like "(B)" or "**C**"."""
     # The letter must stand alone, so "Answer: I don't know" isn't read as choice I.
     letters = re.findall(r"answer:[\s*(]*([A-Z])(?:[.):*,]|[ \t]*$)", response, re.IGNORECASE | re.MULTILINE)
+    if not letters:
+        letters = re.findall(r"(?:^|[\s(*])([A-Z])(?:[).:*]|[ \t]*$)", response, re.MULTILINE)
     return letters[-1].upper() if letters else None
 
 

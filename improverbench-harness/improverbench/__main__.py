@@ -21,18 +21,22 @@ from .tasks import build_tasks
 REFERENCE_DIR = RUNS_DIR / "reference"
 
 
-VERSIONS = {"demo": {"seed_count": 1, "budgets": ["S"]}, "full": {"seed_count": 2, "budgets": ["S", "L"]}}
+VERSIONS = {
+    "smoke": {"seed_count": 1, "budgets": ["smoke"], "improver_count": 1, "baselines": False},
+    "demo": {"seed_count": 1, "budgets": ["demo"], "improver_count": None, "baselines": False},
+    "full": {"seed_count": 2, "budgets": ["S", "L"], "improver_count": None, "baselines": True},
+}
 
 
 def plan_runs(version, mode):
     """Yields (run name, contents of run.json, function that executes the run)."""
     plan = VERSIONS[version]
     for seed in range(plan["seed_count"]):
-        for baseline in BASELINE_POOLS:
+        for baseline in BASELINE_POOLS if plan["baselines"] else []:
             details = {"baseline": baseline, "seed": seed}
             execute = partial(run_baseline, baseline=baseline, mode=mode, seed=seed)
             yield f"{baseline}_baseline_seed{seed}", details, execute
-        for task, improver in product(build_tasks(plan["budgets"]), IMPROVER_MODELS):
+        for task, improver in product(build_tasks(plan["budgets"]), IMPROVER_MODELS[: plan["improver_count"]]):
             name = f"{improver.split('/')[-1]}_{task.budget}_seed{seed}"
             details = {"improver": improver, "seed": seed, **asdict(task)}
             execute = partial(run_episode, task=task, improver=improver, mode=mode, seed=seed)

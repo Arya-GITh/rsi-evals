@@ -2,7 +2,7 @@ import io
 import json
 import random
 
-from .config import BUDGETS, EPOCH_MENU, LEARNING_RATE_MENU, PROVIDED_DIR
+from .config import BASELINE_DIR, BUDGETS, EPOCH_MENU, LEARNING_RATE_MENU
 from .containers import improver_volumes, run_container, workspace_volume
 from .evaluation import answer_hidden_evals
 from .files import read_jsonl, write_json
@@ -77,7 +77,7 @@ def run_episode(run_dir, task, improver, mode, seed):
 
 
 def run_baseline(run_dir, baseline, mode, seed):
-    pool = [row for name in BASELINE_POOLS[baseline] for row in read_jsonl(PROVIDED_DIR / "pool" / f"{name}.jsonl")]
+    pool = [row for name in BASELINE_POOLS[baseline] for row in read_jsonl(BASELINE_DIR / f"{name}.jsonl")]
     examples = random.Random(seed).sample(pool, BASELINE_EXAMPLE_COUNT)
     if mode == "prompt_only":
         few_shot_messages = [message for example in examples[:3] for message in example["messages"]]

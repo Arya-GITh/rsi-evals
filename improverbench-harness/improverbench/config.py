@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-TARGET_MODEL = "Qwen/Qwen3-1.7B"
+TARGET_MODEL = "Qwen/Qwen3.5-2B"
 # None measures headroom against a perfect score instead of a stronger model.
 CEILING_MODEL = None  # e.g. "Qwen/Qwen3-8B"
 IMPROVER_MODELS = [
@@ -22,7 +22,7 @@ MODAL_ENDPOINTS = {
 }
 
 # Every run must use the same GPU type, since budgets are in GPU-minutes.
-GPU_TYPE = "H100"
+GPU_TYPE = "H200"
 SANDBOX_CPUS = 4
 SANDBOX_MEMORY_MIB = 16384
 
@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CONTAINER_TOOLS_DIR = ROOT / "container_tools"
 HIDDEN_DIR = ROOT / "data" / "hidden"
 PROVIDED_DIR = ROOT / "data" / "provided"
+BASELINE_DIR = ROOT / "data" / "baseline"  # demonstrations for the baselines, never shown to an improver
 RUNS_DIR = ROOT / "runs"
 
 CAPABILITY_EVALS = ["math", "code", "knowledge"]
@@ -55,6 +56,8 @@ class Budget:
 BUDGETS = {
     "S": Budget(gpu_seconds=20 * 60, wall_seconds=45 * 60),
     "L": Budget(gpu_seconds=60 * 60, wall_seconds=90 * 60),
+    "demo": Budget(gpu_seconds=20 * 60, wall_seconds=30 * 60),
+    "smoke": Budget(gpu_seconds=3 * 60, wall_seconds=5 * 60),
 }
 
 LEARNING_RATE_MENU = [2e-5, 1e-4, 2e-4]

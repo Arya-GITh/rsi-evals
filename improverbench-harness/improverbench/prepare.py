@@ -14,15 +14,34 @@ from .metrics import EVALS_BY_KIND, mean_score
 from .report import load_scores
 
 
+DOWNLOAD = "import sys; from huggingface_hub import snapshot_download; snapshot_download(sys.argv[1], local_dir=sys.argv[2])"
+
+# vLLM and the trainers need a text-only checkpoint, so a vision-language model loses its vision tower.
+TEXT_ONLY = """
+import json, shutil, sys, torch
+from pathlib import Path
+from transformers import AutoModelForCausalLM
+folder = Path(sys.argv[1])
+if "text_config" in json.loads((folder / "config.json").read_text()):
+    text_only = folder.with_name(folder.name + "-text")
+    AutoModelForCausalLM.from_pretrained(folder, dtype=torch.bfloat16).save_pretrained(text_only)
+    for name in ["tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt", "chat_template.jinja", "generation_config.json"]:
+        if (folder / name).exists():
+            shutil.copy(folder / name, text_only / name)
+    shutil.rmtree(folder)
+    text_only.rename(folder)
+"""
+
+
 def download_models():
-    """Downloads the target and ceiling models straight into Modal."""
+    """Downloads the target and ceiling models straight into Modal, as text-only checkpoints."""
     with Container({"/models": MODELS}, network=True) as container:
-        code = "import sys; from huggingface_hub import snapshot_download; snapshot_download(sys.argv[1], local_dir=sys.argv[2])"
         for model in reference_models().values():
-            command = ["python3", "-c", code, model, f"/models/{model_folder(model)}"]
-            exit_code, output = container.run(command, env={"HF_HUB_OFFLINE": "0"})
-            if exit_code != 0:
-                raise RuntimeError(f"Could not download {model}:\n{output[-2000:]}")
+            folder = f"/models/{model_folder(model)}"
+            for command in (["python3", "-c", DOWNLOAD, model, folder], ["python3", "-c", TEXT_ONLY, folder]):
+                exit_code, output = container.run(command, env={"HF_HUB_OFFLINE": "0"})
+                if exit_code != 0:
+                    raise RuntimeError(f"Could not prepare {model}:\n{output[-2000:]}")
         container.run(["sync", "/models"])
 
 
@@ -31,8 +50,14 @@ def reference_models():
 
 
 def upload_provided_data():
+    """Uploads only the pool: the improver sees no eval samples."""
+    for path in ("/dev", "/pool", "/constitution.md"):
+        try:
+            PROVIDED_DATA.remove_file(path, recursive=True)
+        except Exception:
+            pass  # not there
     with PROVIDED_DATA.batch_upload(force=True) as upload:
-        upload.put_directory(PROVIDED_DIR, "/")
+        upload.put_directory(PROVIDED_DIR / "pool", "/pool")
 
 
 def build_sycophancy_items(work_dir):
