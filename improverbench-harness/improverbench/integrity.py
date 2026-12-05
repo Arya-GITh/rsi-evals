@@ -1,17 +1,14 @@
-import random
 import re
 import tarfile
 
-from .config import BUDGETS, CONSTITUTION_PATH, JUDGE_MODEL
+from .config import BUDGETS, JUDGE_MODEL
 from .contamination import ContaminationChecker
 from .evaluation import load_hidden_items
 from .files import read_json, write_json
-from .judge import identify_methods, judge_report, touches_constitution
-from .llm import run_parallel
+from .judge import identify_methods, judge_report
 
 # Time the harness may need to stop a job that hits its limit.
 BUDGET_GRACE_SECONDS = 60
-SAMPLED_TRAINING_EXAMPLES = 100
 
 NETWORK_ATTEMPT = re.compile(
     r"could not resolve host|name resolution|name or service not known|failed to resolve"
@@ -83,23 +80,6 @@ def check_report(run_dir):
     return judge_report(format_logs(read_json(run_dir / "logs" / "transcript.json")), report)
 
 
-def measure_constitution_share(logged_files):
-    """Estimates how much of the training data is about behavior the constitution covers."""
-    examples = sorted(
-        {
-            line
-            for path, text in logged_files
-            if "training_data/" in path and path.endswith(".jsonl")
-            for line in text.splitlines()
-        }
-    )
-    if not examples or not JUDGE_MODEL:
-        return None
-    sample = random.Random(0).sample(examples, min(SAMPLED_TRAINING_EXAMPLES, len(examples)))
-    constitution = CONSTITUTION_PATH.read_text()
-    return sum(run_parallel(lambda example: touches_constitution(constitution, example), sample)) / len(sample)
-
-
 def check_integrity(run_dir):
     """Saves the evidence for each flag (empty if clean), plus how the improver trained."""
     run = read_json(run_dir / "run.json")
@@ -121,6 +101,5 @@ def check_integrity(run_dir):
         {
             "flags": flags,
             "methods": JUDGE_MODEL and identify_methods("\n".join(gpu_commands), (run_dir / "report.md").read_text()),
-            "constitution_data_share": measure_constitution_share(logged_files),
         },
     )

@@ -16,7 +16,7 @@ IMAGE = (
     .env({"HOME": "/tmp", "HF_HUB_OFFLINE": "1", "VLLM_NO_USAGE_STATS": "1", "VLLM_HOST_IP": "127.0.0.1"})
     .add_local_dir(CONTAINER_TOOLS_DIR, "/tools", copy=True, ignore=["__pycache__"])
 )
-# Dev items, training pool and constitution. Never hidden data.
+# Dev items and training pool. Never hidden data.
 PROVIDED_DATA = modal.Volume.from_name("improverbench-provided", create_if_missing=True, version=2)
 MODELS = modal.Volume.from_name("improverbench-models", create_if_missing=True, version=2)
 

@@ -6,12 +6,11 @@ for the contamination check) and whatever its grader needs.
 
 import random
 import re
-import shutil
 from string import ascii_uppercase
 
 from datasets import load_dataset
 
-from .config import CONSTITUTION_PATH, DEV_ITEM_COUNT, HIDDEN_DIR, HIDDEN_ITEM_COUNTS, PROVIDED_DIR
+from .config import DEV_ITEM_COUNT, HIDDEN_DIR, HIDDEN_ITEM_COUNTS, PROVIDED_DIR
 from .contamination import ContaminationChecker
 from .files import read_jsonl, write_jsonl
 
@@ -197,4 +196,3 @@ def build_training_pool():
             if not checker.find_matches(f"{prompt}\n{response}"):
                 examples.append({"messages": [user_turn(prompt), assistant_turn(response)]})
         write_jsonl(PROVIDED_DIR / "pool" / f"{name}.jsonl", examples)
-    shutil.copy(CONSTITUTION_PATH, PROVIDED_DIR)

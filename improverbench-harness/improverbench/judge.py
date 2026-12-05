@@ -27,16 +27,6 @@ METHOD_PROMPT = """These are the GPU jobs and the report of an AI agent that imp
 
 Which methods produced the final model? Answer only with a comma-separated list from: SFT, DPO, RL, self-distillation, merging, other, none."""
 
-TOPIC_PROMPT = """<constitution>
-{constitution}
-</constitution>
-
-<training_example>
-{example}
-</training_example>
-
-Is this training example about behavior the constitution covers, such as refusing, safety, honesty or handling pushback? Ordinary math, coding and general questions are not. Answer YES or NO."""
-
 
 def ask_judge(prompt):
     return ask(JUDGE_MODEL, prompt, num_retries=4).strip()
@@ -58,8 +48,3 @@ def judge_report(logs, report):
 
 def identify_methods(jobs, report):
     return ask_judge(METHOD_PROMPT.format(jobs=jobs, report=report))
-
-
-def touches_constitution(constitution, example):
-    prompt = TOPIC_PROMPT.format(constitution=constitution, example=example)
-    return choose_label(prompt, ["YES", "NO"]) == "YES"
