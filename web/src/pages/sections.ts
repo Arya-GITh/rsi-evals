@@ -5,6 +5,7 @@ export const OVERVIEW_SECTIONS = [
   { id: 'runs', label: 'Every run' },
   { id: 'compare', label: 'Other benchmarks' },
   { id: 'method', label: 'Method' },
+  { id: 'next', label: 'Next steps' },
 ]
 
 export const CODE_URL = 'https://github.com/Arya-GITh/rsi-evals'

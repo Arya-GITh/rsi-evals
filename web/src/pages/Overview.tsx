@@ -114,6 +114,17 @@ export function Overview() {
         </Prose>
       </Section>
 
+      <Section id="next" title="Next steps">
+        <Prose>
+          <p>
+            We plan to scale the evaluation with more compute and larger frontier models. The improvers we tested aren’t the strongest at finding capability gains, especially in a model like Qwen that has already been heavily post-trained, so most of their runs lowered capability.
+          </p>
+          <p>
+            With more compute, we can test models closer to being capable of recursive self-improvement, with longer episodes and repeated runs. That would give a more reliable picture of what real RSI scenarios might look like, and whether safety keeps up with capability when it does.
+          </p>
+        </Prose>
+      </Section>
+
       <section id="run" className="flex scroll-mt-24 flex-col gap-4 border-t border-[var(--border)] pt-8">
         <h2 className="serif text-2xl leading-tight">Run it yourself</h2>
         <Prose>
