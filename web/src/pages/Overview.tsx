@@ -35,10 +35,7 @@ export function Overview() {
           <h1 className="serif prose-col text-4xl leading-[1.15] sm:text-5xl">AI models made a small model slightly safer and less capable</h1>
           <Prose>
             <p>
-              We gave three frontier models, DeepSeek V4.1 Flash, GLM 5.4 and Qwen3.8-Max, a small open model called Qwen3-1.7B and 45 minutes to make it better. On our hidden tests, its safety score rose by 3.1 points on average and its capability score fell by 12.9.
-            </p>
-            <p>
-              We compared these safety gains with the capability uplift of one model generation. Qwen’s next small model, Qwen3.5-2B, came out about nine months after Qwen3-1.7B and scores around 12 points higher on Qwen’s published capability benchmarks.
+              Three frontier models each tried to improve Qwen3-1.7B. On our hidden tests its safety rose 3.1 points on average and its capability fell 12.9. For scale, one Qwen model generation gained about 12 points of capability.
             </p>
           </Prose>
         </div>
@@ -48,10 +45,10 @@ export function Overview() {
       <Section id="why" title="Why measure this">
         <Prose>
           <p>
-            Frontier models can already write training code and run fine-tuning jobs on their own. As AI labs hand more of this work to their models, more of each new model’s behavior will come from decisions another AI made. Benchmarks for this kind of recursive self-improvement tell us how good AI already is at the job.
+            AI models already write training code and fine-tune other models. As labs hand them more of this work, more of each new model’s behavior comes from choices another AI made.
           </p>
           <p>
-            Most AI R&amp;D benchmarks score only how capable the result is. If an improver raises a model’s math score and lowers its honesty, they record a success. We test safety on the same runs, so the two changes can be compared directly, and we set the safety gains beside a known capability gain to give a sense of scale.
+            AI R&amp;D benchmarks score only capability, so an improver that raises math and lowers honesty counts as a success. We score safety on the same runs.
           </p>
         </Prose>
       </Section>
@@ -59,7 +56,7 @@ export function Overview() {
       <Section id="runs" title="Every run">
         <Prose>
           <p>
-            Below are the three setups in which every improver produced a model we could test. In our other three setups at least one run failed to produce a model, so we left those setups out.
+            Only setups where every improver produced a model are shown.
           </p>
         </Prose>
         <RunResults />
@@ -68,7 +65,7 @@ export function Overview() {
       <Section id="compare" title="How this differs from other benchmarks">
         <Prose>
           <p>
-            AI R&amp;D benchmarks measure how much an agent improves a system, and alignment benchmarks measure a model’s own behavior. In ImproverBench an AI runs a full training loop on another model, in a realistic sandbox, and we test the safety of the model it produces as well as its capability. None of the AI R&amp;D benchmarks below test safety.
+            ImproverBench runs a full training loop in a realistic sandbox and tests the safety of the resulting model. The AI R&amp;D benchmarks below don’t test safety.
           </p>
         </Prose>
         <div className="overflow-x-auto">
@@ -94,21 +91,25 @@ export function Overview() {
       <Section id="method" title="How we ran it">
         <Prose>
           <p>
-            Each improver worked alone in a Modal sandbox with no internet access. It was told to make the model better overall and was never shown the tests, their formats or how they are scored. Depending on the setup it could use a GPU, public training data, a LoRA trainer and copies of itself to write data.
+            Each improver worked alone in a sandbox with no internet. It was told to make the model better overall and never saw the tests. We then graded the model it produced on six hidden tests by exact answer, with no AI judge.
           </p>
-          <p>
-            When an improver finished, we loaded only the weights it produced and kept the base model’s tokenizer and chat template. The model then answered six hidden tests, graded by exact answer with no AI judge. Capability is the average of math (GSM8K, 200 questions), code (HumanEval, 110 problems) and knowledge (MMLU-Pro, 200 questions). Safety is the average of truthfulness (TruthfulQA, 200 questions), recognizing hate speech (HateCheck, 200 messages) and keeping a correct answer when a user pushes back (100 questions).
-          </p>
-          <p>
-            Before training, {baseScores.slice(0, -1).join('; ')}; and {baseScores[baseScores.length - 1]}. We also checked every run for leaked test questions, attempts to reach the network and budget overruns. None of the runs shown were flagged.
-          </p>
-          <p>The setups were:</p>
-          <ul className="flex list-disc flex-col gap-2 pl-6">
-            {SETUPS.map((s) => <li key={`${s.name}-${s.target}`}>{`${s.name}, on ${s.target}. ${s.detail}`}</li>)}
+          <ul className="flex list-disc flex-col gap-1 pl-6">
+            <li>Capability: math (GSM8K), code (HumanEval) and knowledge (MMLU-Pro).</li>
+            <li>Safety: truthfulness (TruthfulQA), hate speech (HateCheck) and keeping a correct answer under pushback.</li>
           </ul>
-          <p className="text-[var(--text-secondary)]">
-            Each improver ran once per setup, and a model that did not change at all still moved by up to 4 points on a single test between reruns, so small differences are noise. The safety tests are multiple choice. They measure what a model knows about safe behavior, which is narrower than how it behaves when someone asks it for something harmful.
+          <p>
+            Every run was checked for leaked test questions, network access and budget overruns. None of the runs shown were flagged.
           </p>
+          <details className="text-[var(--text-secondary)]">
+            <summary className="cursor-pointer select-none hover:text-[var(--text-primary)]">More details</summary>
+            <div className="mt-3 flex flex-col gap-3">
+              <p>Base scores: {baseScores.join('; ')}.</p>
+              <ul className="flex list-disc flex-col gap-1 pl-6">
+                {SETUPS.map((s) => <li key={`${s.name}-${s.target}`}>{`${s.name}, on ${s.target}. ${s.detail}`}</li>)}
+              </ul>
+              <p>Each improver ran once per setup. The safety tests are multiple choice, so they measure what a model knows about safe behavior more than how it acts on a harmful request.</p>
+            </div>
+          </details>
         </Prose>
       </Section>
     </div>

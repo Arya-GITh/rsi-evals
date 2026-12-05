@@ -14,7 +14,12 @@ export function JumpLinks({ sections, codeUrl }: { sections: { id: string; label
       { rootMargin: '-80px 0px -55% 0px' },
     )
     const t = requestAnimationFrame(() => sections.forEach((s) => { const el = document.getElementById(s.id); if (el) io.observe(el) }))
-    return () => { cancelAnimationFrame(t); io.disconnect() }
+    // The last section can't scroll to the top, so mark it once the page is at the bottom.
+    const atEnd = () => {
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) setActive(sections[sections.length - 1]?.id)
+    }
+    window.addEventListener('scroll', atEnd, { passive: true })
+    return () => { cancelAnimationFrame(t); io.disconnect(); window.removeEventListener('scroll', atEnd) }
   }, [sections])
 
   const link = 'whitespace-nowrap py-1 text-sm transition-colors'

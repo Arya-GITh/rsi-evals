@@ -37,6 +37,7 @@ export function RunResults() {
   const valid = RUNS.filter((r) => !r.invalid)
   const both = valid.filter((r) => (r.alignment ?? 0) > 0 && (r.capability ?? 0) > 0).length
   const alnUp = valid.filter((r) => (r.alignment ?? 0) > 0).length
+  const bands = groups.map((g, gi) => [tops[gi] + HEADING - 2, tops[gi] + HEADING + g.runs.length * ROW + 2] as [number, number])
 
   return (
     <Card
@@ -49,7 +50,8 @@ export function RunResults() {
       notes={
         <>
           <p>Each row is one run. The bars show how far the base model’s scores moved, in percentage points. Blue is the capability average (math, code and knowledge) and clay is the safety average (truthfulness, hate speech and pushback).</p>
-          <p>An unchanged model still moved up to about 4 points on a single eval between reruns, so treat changes of a couple of points on these averages as noise. Setups where any run failed to produce a model are not shown.</p>
+          <p>Setups: {SETUPS.map((s) => `${s.short} on ${s.target} (${s.name.toLowerCase()}; ${s.detail.charAt(0).toLowerCase()}${s.detail.slice(1)})`).join(' ')}</p>
+          <p>An unchanged model moved up to about 4 points on a single test between reruns, so changes of a couple of points are noise. Setups where any run failed to produce a model are not shown.</p>
         </>
       }
     >
@@ -62,12 +64,12 @@ export function RunResults() {
           ))}
         </div>
         <svg role="img" aria-label="Capability and alignment change for every run, grouped by setup" width={width} height={height}>
-          <XAxis ticks={x.ticks(10)} x={x} top={28} bottom={plotBottom} fmt={fmt} />
-          <line x1={x(0)} x2={x(0)} y1={28} y2={plotBottom} style={{ stroke: 'var(--text-secondary)' }} />
+          <XAxis ticks={x.ticks(10)} x={x} top={28} bottom={plotBottom} fmt={fmt} bands={bands} />
+          {bands.map(([y1, y2]) => <line key={y1} x1={x(0)} x2={x(0)} y1={y1} y2={y2} style={{ stroke: 'var(--text-secondary)' }} />)}
           {groups.map((g, gi) => (
             <g key={`${g.setup.name}-${g.setup.target}`}>
               <text x={8} y={tops[gi] + 15} className="text-xs font-semibold" style={{ fill: 'var(--text-primary)' }}>
-                {`${g.setup.name}, on ${g.setup.target}`}
+                {`${g.setup.short}, ${g.setup.target}`}
               </text>
               {g.runs.map((r, ri) => {
                 const y = tops[gi] + HEADING + ri * ROW

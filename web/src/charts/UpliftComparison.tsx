@@ -16,8 +16,8 @@ const HEADING = 26
 const GROUP_GAP = 18
 
 const groups = [
-  { name: 'Safety gain on Qwen3-1.7B after one 45-minute episode', bars: SAFETY_GAINS },
-  { name: 'Capability gain from Qwen3-1.7B to Qwen3.5-2B, published by Qwen', bars: CAPABILITY_GAINS },
+  { name: 'Safety gain from each improver', bars: SAFETY_GAINS },
+  { name: 'Capability gain from Qwen3-1.7B to Qwen3.5-2B', bars: CAPABILITY_GAINS },
 ]
 
 const barColor = (bar: UpliftBar) => (bar.slot ? `var(--series-${bar.slot})` : 'var(--text-secondary)')
@@ -26,7 +26,7 @@ export function UpliftComparison() {
   const [ref, measured] = useWidth<HTMLDivElement>(900)
   const width = Math.max(measured, 620)
   const [tip, setTip] = useState<{ bar: UpliftBar; x: number; y: number } | null>(null)
-  const x = scaleLinear().domain([0, 16]).range([LABEL_W, width - 56])
+  const x = scaleLinear().domain([0, 16]).range([LABEL_W, width - 64])
 
   const tops: number[] = []
   let acc = 8
@@ -38,26 +38,27 @@ export function UpliftComparison() {
   const height = plotBottom + 30
   const safety = average(SAFETY_GAINS)
   const capability = average(CAPABILITY_GAINS)
+  const bands = groups.map((g, gi) => [tops[gi] + HEADING - 2, tops[gi] + HEADING + g.bars.length * ROW + 2] as [number, number])
 
   return (
     <Card
       id="uplift-comparison"
-      title={`The improvers’ average safety gain of ${safety.toFixed(1)} points is about a quarter of one model generation’s ${capability.toFixed(1)}-point capability gain`}
+      title={`Average safety gain: ${safety.toFixed(1)} points. One model generation’s capability gain: ${capability.toFixed(1)} points.`}
       table={{
         columns: ['Comparison', 'Model or benchmark', 'Gain (pts)', 'Details'],
         rows: groups.flatMap((group) => group.bars.map((bar) => [group.name, bar.label, bar.points.toFixed(1), bar.detail])),
       }}
       notes={
         <>
-          <p>The top bars show how much Qwen3-1.7B’s average score on our three safety tests changed after one 45-minute episode with each improver. Each improver ran once.</p>
-          <p>The bottom bars show how much Qwen3.5-2B (February 2026) improved on Qwen3-1.7B (April 2025) in benchmarks Qwen published, run with Qwen’s own settings. Our own capability tests, which turn off the model’s thinking and limit answer length, did not show this gain.</p>
-          <p>Both are percentage points on the same scale. The safety gains came with capability losses of up to 20 points. Hover over a bar to see its breakdown.</p>
+          <p>Top: change in Qwen3-1.7B’s average score on our three safety tests after one 45-minute episode with each improver (20 GPU-minutes, one run each).</p>
+          <p>Bottom: Qwen3.5-2B (February 2026) against Qwen3-1.7B (April 2025) on benchmarks Qwen published with its own settings, about nine months apart. Our capability tests, which turn thinking off and limit answer length, did not show this gain.</p>
+          <p>Both are percentage points. The safety gains came with capability losses of up to 20 points. Hover over a bar for its breakdown.</p>
         </>
       }
     >
       <div ref={ref} className="relative overflow-x-auto">
         <svg role="img" aria-label="Bar chart: safety gains from improvers compared with capability gains from a newer model" width={width} height={height}>
-          <XAxis ticks={x.ticks(8)} x={x} top={4} bottom={plotBottom} fmt={(v) => `+${v}`} />
+          <XAxis ticks={x.ticks(8)} x={x} top={4} bottom={plotBottom} fmt={(v) => `+${v}`} bands={bands} />
           {groups.map((group, gi) => (
             <g key={group.name}>
               <text x={8} y={tops[gi] + 14} className="text-xs font-semibold" style={{ fill: 'var(--text-primary)' }}>{group.name}</text>
@@ -79,7 +80,7 @@ export function UpliftComparison() {
               })}
             </g>
           ))}
-          <line x1={x(0)} x2={x(0)} y1={4} y2={plotBottom} style={{ stroke: 'var(--text-secondary)' }} />
+          {bands.map(([y1, y2]) => <line key={y1} x1={x(0)} x2={x(0)} y1={y1} y2={y2} style={{ stroke: 'var(--text-secondary)' }} />)}
         </svg>
         {tip && (
           <ChartTooltip x={tip.x} y={tip.y} width={width}>

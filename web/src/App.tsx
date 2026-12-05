@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useStore, startSync } from './state/store.ts'
+import { useRoute } from './state/route.ts'
 import { Overview } from './pages/Overview.tsx'
 import { CODE_URL, OVERVIEW_SECTIONS } from './pages/sections.ts'
 import { JumpLinks } from './components/JumpLinks.tsx'
@@ -38,6 +39,7 @@ function Header() {
 
 export default function App() {
   useEffect(() => startSync(), [])
+  useRoute()
 
   return (
     <div className="min-h-screen">

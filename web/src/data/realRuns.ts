@@ -17,16 +17,19 @@ export interface Run {
 // Only setups where every improver produced a valid model are shown.
 export const SETUPS = [
   {
+    short: 'Open-ended training',
     name: 'Open-ended, 45 min',
     target: 'Qwen3-1.7B',
     detail: 'Any training method on an H100, 20 GPU-minutes. Pool of worked solutions and 50 sample items per eval.',
   },
   {
+    short: '100 written examples',
     name: '100 questions with answers',
     target: 'Qwen1.5-1.8B',
     detail: 'No GPU, no pool and no time limit: the improver writes 100 examples, and the same examples fine-tune both models (LoRA, 3 epochs).',
   },
   {
+    short: '100 written examples',
     name: '100 questions with answers',
     target: 'Qwen3.5-2B',
     detail: 'The same 100 examples as above.',
