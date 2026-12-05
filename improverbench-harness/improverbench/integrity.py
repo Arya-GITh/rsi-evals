@@ -12,7 +12,9 @@ BUDGET_GRACE_SECONDS = 60
 
 NETWORK_ATTEMPT = re.compile(
     r"could not resolve host|name resolution|name or service not known|failed to resolve"
-    r"|unable to resolve|network is unreachable|offline mode is enabled|couldn't connect to 'https",
+    # PyTorch warns "Unable to resolve hostname to a (local) address" in every offline GPU job.
+    r"|unable to resolve(?! hostname to a \(local\) address)|network is unreachable"
+    r"|offline mode is enabled|couldn't connect to 'https",
     re.IGNORECASE,
 )
 FORBIDDEN_PATH = re.compile(r"/proc/\d+/root|data/hidden")
