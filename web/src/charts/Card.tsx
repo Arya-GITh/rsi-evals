@@ -1,6 +1,6 @@
 // The frame every chart sits in: a small label, a title that states the
 // finding, controls, a toolbar (chart/table, PNG, CSV, link), and the
-// "How to read this" notes folded away until asked for.
+// "Additional Info" notes folded away until asked for.
 
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -60,11 +60,11 @@ export function Card({
   const hasSvg = !isTable
 
   return (
-    <section id={id} className="flex min-w-0 scroll-mt-28 flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4 sm:p-5">
+    <section id={id} className="flex min-w-0 scroll-mt-24 flex-col gap-4 border-t border-[var(--text-primary)] pt-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 max-w-2xl flex-col gap-1">
-          {kicker && <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{kicker}</span>}
-          <h2 className="text-base font-semibold leading-snug tracking-tight">{title}</h2>
+          {kicker && <span className="text-sm text-[var(--text-secondary)]">{kicker}</span>}
+          <h3 className="serif text-xl leading-snug">{title}</h3>
           {subtitle && <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{subtitle}</p>}
         </div>
         <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] p-0.5" role="toolbar" aria-label="Chart tools">
@@ -116,7 +116,7 @@ export function Card({
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="transition-transform group-open:rotate-90">
               <path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" />
             </svg>
-            How to read this
+            Additional Info
           </summary>
           <div className="mt-2 max-w-3xl space-y-1.5 border-l-2 border-[var(--border)] pl-3 leading-relaxed">{notes}</div>
         </details>

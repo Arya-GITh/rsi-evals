@@ -15,19 +15,22 @@ export function ChartTooltip({ x, y, width, children }: { x: number; y: number; 
 
 /** Vertical gridlines + tick labels along the bottom of a horizontal-value chart. */
 export function XAxis({
-  ticks, x, top, bottom, fmt,
+  ticks, x, top, bottom, fmt, bands,
 }: {
   ticks: number[]
   x: (v: number) => number
   top: number
   bottom: number
   fmt: (v: number) => string
+  /** Draw gridlines only over these [y1, y2] spans, so group headings stay clear. */
+  bands?: [number, number][]
 }) {
+  const spans = bands ?? [[top, bottom]]
   return (
     <g aria-hidden>
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={x(t)} x2={x(t)} y1={top} y2={bottom} style={{ stroke: 'var(--grid)' }} />
+          {spans.map(([y1, y2]) => <line key={y1} x1={x(t)} x2={x(t)} y1={y1} y2={y2} style={{ stroke: 'var(--grid)' }} />)}
           <text x={x(t)} y={bottom + 16} textAnchor="middle" className="tabular text-[11px]" style={{ fill: 'var(--text-secondary)' }}>
             {fmt(t)}
           </text>

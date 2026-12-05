@@ -8,7 +8,7 @@ import { buildMetrics, filterEpisodes, paretoFrontier, toPoints } from './derive
 import { decodeState, encodeState, DEFAULTS } from '../state/url.ts'
 
 const results: Results = JSON.parse(
-  readFileSync(new URL('../../public/data/results.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../test-fixtures/mock-results.json', import.meta.url), 'utf8'),
 )
 
 describe('results.json', () => {

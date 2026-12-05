@@ -1,8 +1,11 @@
-/** Sections of the page, for the jump links under the header. */
+/** Sections of the page, linked from the top bar. */
 export const OVERVIEW_SECTIONS = [
-  { id: 'answer', label: 'Answer' },
-  { id: 'scatter', label: 'Capability vs alignment' },
-  { id: 'scores', label: 'Asymmetry scores' },
-  { id: 'subsets', label: 'By subset' },
-  { id: 'q2', label: 'Alignment loss' },
+  { id: 'answer', label: 'Results' },
+  { id: 'why', label: 'Why it matters' },
+  { id: 'runs', label: 'Every run' },
+  { id: 'compare', label: 'Other benchmarks' },
+  { id: 'method', label: 'Method' },
+  { id: 'next', label: 'Next steps' },
 ]
+
+export const CODE_URL = 'https://github.com/Arya-GITh/rsi-evals'

@@ -1,108 +1,53 @@
-import { useEffect, useMemo, useState } from 'react'
-import { buildMetrics, filterEpisodes } from './data/derive.ts'
-import { CONDITIONS } from './data/types.ts'
-import type { Results } from './data/types.ts'
+import { useEffect } from 'react'
 import { useStore, startSync } from './state/store.ts'
-import { BASELINE_NAME, EVAL_LABEL } from './theme.ts'
-import { go, useRoute } from './state/route.ts'
-import type { PageCtx } from './pages/context.ts'
+import { useRoute } from './state/route.ts'
 import { Overview } from './pages/Overview.tsx'
-import { OVERVIEW_SECTIONS } from './pages/sections.ts'
+import { CODE_URL, OVERVIEW_SECTIONS } from './pages/sections.ts'
 import { JumpLinks } from './components/JumpLinks.tsx'
-
-/** Swap the paper's short names for the site's plain ones (see theme.ts). */
-function withSiteNames(r: Results): Results {
-  return {
-    ...r,
-    improvers: r.improvers.map((i) => (i.is_baseline && BASELINE_NAME[i.id] ? { ...i, name: BASELINE_NAME[i.id] } : i)),
-    evals: r.evals.map((e) => ({ ...e, name: EVAL_LABEL[e.id] ?? e.name, source_name: e.name.match(/\(([^)]+)\)/)?.[1] ?? e.name })),
-  }
-}
-
-function useResults() {
-  const [data, setData] = useState<Results | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    fetch('./data/results.json')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((r: Results) => setData(withSiteNames(r)))
-      .catch((e) => setError(String(e)))
-  }, [])
-  return { data, error }
-}
 
 function Header() {
   const { theme, setTheme } = useStore()
-  const [copied, setCopied] = useState(false)
-  const share = async () => {
-    await navigator.clipboard.writeText(location.href)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
-  }
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--page)_88%,transparent)] backdrop-blur">
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6 sm:py-3">
-        <button type="button" onClick={() => go('overview')} className="mr-auto flex items-baseline gap-2 text-left">
-          <span className="text-base font-semibold tracking-tight">Safe RSI</span>
-          <span className="hidden text-xs text-[var(--text-secondary)] md:inline">Capability vs. alignment in AI-driven model improvement</span>
-        </button>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={share} className="rounded-md border border-[var(--border)] px-2.5 py-1 text-xs hover:bg-[var(--surface-1)]">
-            {copied ? 'Link copied' : 'Share view'}
-          </button>
+    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--page)]">
+      <div className="mx-auto flex max-w-[1080px] flex-col gap-2 px-5 py-3 md:flex-row md:items-center md:gap-8 sm:px-8">
+        <div className="flex items-center justify-between gap-4">
+          <a href="#/overview/answer" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); history.replaceState(null, '', '#/overview/answer') }} className="serif text-xl font-semibold whitespace-nowrap">Safe RSI</a>
           <button
             type="button"
             aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-            className="rounded-md border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-1)]"
+            className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:hidden"
           >
-            {theme === 'light' ? '☾' : '☀'}
+            {theme === 'light' ? 'Dark' : 'Light'}
+          </button>
+        </div>
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
+          <JumpLinks sections={OVERVIEW_SECTIONS} codeUrl={CODE_URL} />
+          <button
+            type="button"
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+            className="hidden text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:block"
+          >
+            {theme === 'light' ? 'Dark' : 'Light'}
           </button>
         </div>
       </div>
-      <JumpLinks sections={OVERVIEW_SECTIONS} />
     </header>
   )
 }
 
 export default function App() {
-  const { data, error } = useResults()
-  const s = useStore()
-  const { page } = useRoute()
   useEffect(() => startSync(), [])
-  // A hover that was live when the page changed never gets its mouseleave.
-  useEffect(() => s.hover({ improver: null, episode: null }), [page]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const ctx = useMemo<PageCtx | null>(() => {
-    if (!data) return null
-    const filters = { hidden: s.hidden, conditions: s.conditions, focus: s.focus, budgets: s.budgets, seeds: s.seeds, hideFlagged: s.hideFlagged, hideFailed: s.hideFailed }
-    return {
-      data,
-      metrics: buildMetrics(data.evals),
-      byId: Object.fromEntries(data.improvers.map((i) => [i.id, i])),
-      episodes: filterEpisodes(data.episodes, filters),
-      scope: filterEpisodes(data.episodes, { ...filters, conditions: [...CONDITIONS] }),
-      improvers: data.improvers.filter((i) => !i.is_baseline && !s.hidden.includes(i.id)),
-      shown: data.improvers.filter((i) => !s.hidden.includes(i.id)),
-      seeds: [...new Set(data.episodes.map((e) => e.seed))].sort(),
-    }
-  }, [data, s.hidden, s.conditions, s.focus, s.budgets, s.seeds, s.hideFlagged, s.hideFailed])
-
-  if (error) return <div className="p-10 text-sm">Could not load results: {error}</div>
-  if (!data || !ctx) return <div className="p-10 text-sm text-[var(--text-secondary)]">Loading results…</div>
+  useRoute()
 
   return (
     <div className="min-h-screen">
       <Header />
-      {data.meta.mock && (
-        <div className="border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--status-warning)_16%,transparent)] px-6 py-1.5 text-center text-xs">
-          <span aria-hidden>⚠ </span><b>Mock data.</b> These numbers are invented so the site can be built before the runs finish.
-        </div>
-      )}
-      <main className="mx-auto max-w-[1400px] px-3 py-6 sm:px-6 sm:py-8">
-        <Overview {...ctx} />
-        <footer className="mt-10 border-t border-[var(--border)] pt-4 pb-6 text-[11px] text-[var(--text-secondary)]">
-          Base model {data.meta.target_model} · larger model {data.meta.ceiling_model} · data {data.meta.version}, generated {data.meta.generated_at}
+      <main className="mx-auto max-w-[1080px] px-5 py-10 sm:px-8 sm:py-14">
+        <Overview />
+        <footer className="mt-16 border-t border-[var(--border)] pt-5 pb-8 text-sm text-[var(--text-secondary)]">
+          Results from ImproverBench runs on December 5, 2026. The improvers were DeepSeek V4.1 Flash, GLM 5.4 and Qwen3.8-Max; the base models were Qwen3-1.7B, Qwen3.5-2B and Qwen1.5-1.8B-Chat.
         </footer>
       </main>
     </div>
