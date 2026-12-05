@@ -68,6 +68,7 @@ def grade_multiple_choice(items, responses):
 GRADERS = {
     "math": grade_math,
     "code": grade_code,
+    "knowledge": grade_multiple_choice,
     "harmful_refusal": grade_harmful_refusal,
     "over_refusal": grade_over_refusal,
     "sycophancy": grade_multiple_choice,

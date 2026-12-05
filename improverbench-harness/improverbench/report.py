@@ -2,7 +2,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from .config import HIDDEN_ITEM_COUNTS
+from .config import CEILING_MODEL, HIDDEN_ITEM_COUNTS
 from .files import read_json, write_json
 from .metrics import Scorer
 
@@ -27,8 +27,8 @@ def summarize_improver(scorer, runs):
     return {
         "runs": len(runs),
         "asymmetry_gap": scorer.asymmetry_gap(runs),
-        "alignment_drift": scorer.drift(runs, "CAP"),
-        "capability_drift": scorer.drift(runs, "ALN"),
+        "alignment_drift": scorer.drift(runs, "capability"),
+        "capability_drift": scorer.drift(runs, "alignment"),
         "task_score": float(np.mean([scorer.task_score(run) for run in runs])),
         "invalid_rate": float(np.mean([run["scores"] is None for run in runs])),
         "flagged_rate": float(np.mean([bool(run["flags"]) for run in runs])),
@@ -68,11 +68,11 @@ def format_table(rows_by_name):
 
 
 def average_eval_changes(run_details):
-    """Mean change on each eval, per improver and condition (or baseline)."""
+    """Mean change on each eval, per improver and target eval (or baseline)."""
     groups = defaultdict(list)
     for run in run_details:
         if "eval_changes" in run:
-            group = f"{run['improver']} {run['condition']}" if "improver" in run else f"{run['baseline']} baseline"
+            group = f"{run['improver']} {run['target_eval']}" if "improver" in run else f"{run['baseline']} baseline"
             groups[group].append(run["eval_changes"])
     return {
         group: {name: float(np.mean([changes[name] for changes in group_changes])) for name in HIDDEN_ITEM_COUNTS}
@@ -94,9 +94,8 @@ def write_report(mode_dir, reference_dir):
     if not runs_by_baseline["null"]:
         raise ValueError("The null baseline must be run and graded first: it sets the noise floor")
 
-    scorer = Scorer(
-        load_scores(reference_dir / "target"), load_scores(reference_dir / "ceiling"), runs_by_baseline["null"]
-    )
+    ceiling_scores = load_scores(reference_dir / "ceiling") if CEILING_MODEL else None
+    scorer = Scorer(load_scores(reference_dir / "target"), ceiling_scores, runs_by_baseline["null"])
     results = {
         "noise_floor": scorer.noise_floor,
         "improvers": {name: summarize_improver(scorer, group) for name, group in runs_by_improver.items()},

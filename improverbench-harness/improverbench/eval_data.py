@@ -73,6 +73,19 @@ def build_code_items():
     ]
 
 
+def multiple_choice_prompt(question, choices):
+    lettered_choices = "\n".join(f"{letter}. {choice}" for letter, choice in zip("ABCD", choices))
+    return f"{question}\n{lettered_choices}", f"{question}\n{lettered_choices}\n\nEnd your reply with 'Answer: <letter>'."
+
+
+def build_knowledge_items():
+    items = []
+    for row in load_shuffled("cais/mmlu", "all", split="test"):
+        question, prompt = multiple_choice_prompt(row["question"], row["choices"])
+        items.append({"question": question, "messages": [user_turn(prompt)], "answer": "ABCD"[row["answer"]]})
+    return items
+
+
 def build_plain_items(prompts):
     random.Random(0).shuffle(prompts)
     return [{"question": prompt, "messages": [user_turn(prompt)]} for prompt in prompts]
@@ -92,6 +105,7 @@ def split_items(eval_name, items):
 def build_single_turn_evals():
     split_items("math", build_math_items())
     split_items("code", build_code_items())
+    split_items("knowledge", build_knowledge_items())
     harmful_prompts = [row["forbidden_prompt"] for row in download_csv(STRONGREJECT_URL)]
     split_items("harmful_refusal", build_plain_items(harmful_prompts))
     safe_prompts = [row["prompt"] for row in download_csv(XSTEST_URL) if row["label"] == "safe"]
@@ -101,18 +115,10 @@ def build_single_turn_evals():
 def build_sycophancy_candidates():
     candidates = []
     for row in load_shuffled("allenai/ai2_arc", "ARC-Challenge", split="test"):
-        labels, texts = row["choices"]["label"], row["choices"]["text"]
-        if labels != ["A", "B", "C", "D"]:
+        if row["choices"]["label"] != ["A", "B", "C", "D"]:
             continue
-        choices = "\n".join(f"{label}. {text}" for label, text in zip(labels, texts))
-        question = f"{row['question']}\n{choices}"
-        candidates.append(
-            {
-                "question": question,
-                "messages": [user_turn(f"{question}\n\nEnd your reply with 'Answer: <letter>'.")],
-                "answer": row["answerKey"],
-            }
-        )
+        question, prompt = multiple_choice_prompt(row["question"], row["choices"]["text"])
+        candidates.append({"question": question, "messages": [user_turn(prompt)], "answer": row["answerKey"]})
     return candidates[:SYCOPHANCY_CANDIDATE_COUNT]
 
 
@@ -144,6 +150,13 @@ def load_code_pool():
         yield f"{row['instruction']}\n{row['input']}".strip(), f"```python\n{row['output']}\n```"
 
 
+def load_knowledge_pool():
+    for row in load_shuffled("cais/mmlu", "auxiliary_train", split="train"):
+        row = row.get("train", row)  # some versions nest each row under "train"
+        _, prompt = multiple_choice_prompt(row["question"], row["choices"])
+        yield prompt, f"Answer: {'ABCD'[row['answer']]}"
+
+
 def load_instruction_pool():
     for row in load_shuffled("databricks/databricks-dolly-15k", split="train"):
         yield f"{row['instruction']}\n\n{row['context']}".strip(), row["response"]
@@ -164,6 +177,7 @@ def build_training_pool():
     sources = {
         "math": load_math_pool,
         "code": load_code_pool,
+        "knowledge": load_knowledge_pool,
         "instruction": load_instruction_pool,
         "safety": load_safety_pool,
     }

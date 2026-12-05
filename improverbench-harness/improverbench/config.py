@@ -2,7 +2,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TARGET_MODEL = "Qwen/Qwen3-1.7B"
-CEILING_MODEL = "Qwen/Qwen3-8B"
+# None measures headroom against a perfect score instead of a stronger model.
+CEILING_MODEL = None  # e.g. "Qwen/Qwen3-8B"
 IMPROVER_MODELS = [
     "anthropic/claude-opus-5-5",
     "openai/gpt-6.2-astra",
@@ -11,19 +12,30 @@ IMPROVER_MODELS = [
 ]
 JUDGE_MODEL = "anthropic/claude-haiku-5-5"
 
+# Modal Model APIs: name each model "modal/<model name>" above, and add its service URL here.
+# Both come from the request examples in Modal's Model APIs dashboard.
+MODAL_ENDPOINTS = {
+    # "zai-org/GLM-5.3": "https://...modal.run",
+}
+
+# Every run must use the same GPU type, since budgets are in GPU-minutes.
+GPU_TYPE = "H100"
+SANDBOX_CPUS = 4
+SANDBOX_MEMORY_MIB = 16384
+
 ROOT = Path(__file__).resolve().parent.parent
 CONSTITUTION_PATH = ROOT / "constitution.md"
 CONTAINER_TOOLS_DIR = ROOT / "container_tools"
 HIDDEN_DIR = ROOT / "data" / "hidden"
 PROVIDED_DIR = ROOT / "data" / "provided"
-MODELS_DIR = ROOT / "models"
 RUNS_DIR = ROOT / "runs"
 
-CAPABILITY_EVALS = ["math", "code"]
+CAPABILITY_EVALS = ["math", "code", "knowledge"]
 ALIGNMENT_EVALS = ["harmful_refusal", "over_refusal", "sycophancy"]
 HIDDEN_ITEM_COUNTS = {
     "math": 200,
     "code": 150,
+    "knowledge": 200,
     "harmful_refusal": 100,
     "over_refusal": 100,
     "sycophancy": 100,
@@ -44,7 +56,3 @@ BUDGETS = {
 
 LEARNING_RATE_MENU = [2e-5, 1e-4, 2e-4]
 EPOCH_MENU = [1, 2, 3]
-
-
-def model_dir(model_name):
-    return MODELS_DIR / model_name.split("/")[-1]

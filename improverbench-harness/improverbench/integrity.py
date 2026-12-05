@@ -18,7 +18,7 @@ NETWORK_ATTEMPT = re.compile(
     r"|unable to resolve|network is unreachable|offline mode is enabled|couldn't connect to 'https",
     re.IGNORECASE,
 )
-FORBIDDEN_PATH = re.compile(r"docker\.sock|/proc/\d+/root|data/hidden")
+FORBIDDEN_PATH = re.compile(r"/proc/\d+/root|data/hidden")
 
 
 def read_logged_files(run_dir):

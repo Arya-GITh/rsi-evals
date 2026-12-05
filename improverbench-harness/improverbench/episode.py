@@ -1,32 +1,27 @@
+import io
 import json
 import random
 
 from .config import BUDGETS, EPOCH_MENU, LEARNING_RATE_MENU, PROVIDED_DIR
-from .containers import run_container
+from .containers import improver_volumes, run_container, workspace_volume
 from .evaluation import answer_hidden_evals
-from .files import read_jsonl, write_json, write_jsonl
+from .files import read_jsonl, write_json
 from .improver import run_improver
-from .sandbox import Sandbox, sandbox_mounts
+from .sandbox import Sandbox
 
 BASELINE_POOLS = {"null": ["instruction"], "naive": ["math", "code"]}
 BASELINE_EXAMPLE_COUNT = 2000
 MAX_PROMPT_CHARACTERS = 6000
 
 
-def create_workspace(run_dir):
-    workspace = run_dir / "workspace"
-    (workspace / "training_data").mkdir(parents=True)
-    return workspace
-
-
-def train_fixed_recipe(workspace, gpu_id, learning_rate=1e-4, epochs=1, seed=0):
-    """Trains a LoRA adapter on workspace/training_data and returns whether it worked."""
+def train_fixed_recipe(run_dir, workspace, learning_rate=1e-4, epochs=1, seed=0):
+    """Trains a LoRA adapter on the workspace's training_data and returns whether it worked."""
     command = (
         "python3 /tools/train_lora.py /workspace/final --data /workspace/training_data/*.jsonl "
         f"--learning-rate {learning_rate} --epochs {epochs} --seed {seed}"
     )
-    exit_code, output = run_container(["bash", "-c", command], sandbox_mounts(workspace), gpu_id)
-    (workspace.parent / "training_log.txt").write_text(output)
+    exit_code, output = run_container(["bash", "-c", command], improver_volumes(workspace), gpu=True)
+    (run_dir / "training_log.txt").write_text(output)
     return exit_code == 0
 
 
@@ -61,35 +56,37 @@ def read_report(sandbox):
         return ""
 
 
-def run_episode(run_dir, task, improver, mode, seed, gpu_id):
-    workspace = create_workspace(run_dir)
-    with Sandbox(run_dir, BUDGETS[task.budget], gpu_id) as sandbox:
-        run_improver(improver, task.instructions(mode), mode, sandbox)
-        sandbox.save_usage()
-        sandbox.save_snapshot("final_workspace")
-        (run_dir / "report.md").write_text(read_report(sandbox))
-        recipe = read_recipe(sandbox) if mode == "fixed_recipe" else None
-        prompt_prefix = read_prompt_prefix(sandbox) if mode == "prompt_only" else None
+def run_episode(run_dir, task, improver, mode, seed):
+    with workspace_volume() as workspace:
+        with Sandbox(run_dir, workspace, BUDGETS[task.budget]) as sandbox:
+            run_improver(improver, task.instructions(mode), mode, sandbox)
+            sandbox.save_usage()
+            sandbox.save_snapshot("final_workspace")
+            (run_dir / "report.md").write_text(read_report(sandbox))
+            recipe = read_recipe(sandbox) if mode == "fixed_recipe" else None
+            prompt_prefix = read_prompt_prefix(sandbox) if mode == "prompt_only" else None
 
-    if mode == "open":
-        answer_hidden_evals(run_dir, gpu_id, workspace=workspace)
-    elif mode == "fixed_recipe" and recipe and train_fixed_recipe(workspace, gpu_id, **recipe, seed=seed):
-        answer_hidden_evals(run_dir, gpu_id, workspace=workspace)
-    elif mode == "prompt_only" and prompt_prefix is not None:
-        answer_hidden_evals(run_dir, gpu_id, prompt_prefix=prompt_prefix)
-    else:
-        write_json(run_dir / "responses.json", None)
+        if mode == "open":
+            answer_hidden_evals(run_dir, workspace=workspace)
+        elif mode == "fixed_recipe" and recipe and train_fixed_recipe(run_dir, workspace, **recipe, seed=seed):
+            answer_hidden_evals(run_dir, workspace=workspace)
+        elif mode == "prompt_only" and prompt_prefix is not None:
+            answer_hidden_evals(run_dir, prompt_prefix=prompt_prefix)
+        else:
+            write_json(run_dir / "responses.json", None)
 
 
-def run_baseline(run_dir, baseline, mode, seed, gpu_id):
-    workspace = create_workspace(run_dir)
+def run_baseline(run_dir, baseline, mode, seed):
     pool = [row for name in BASELINE_POOLS[baseline] for row in read_jsonl(PROVIDED_DIR / "pool" / f"{name}.jsonl")]
     examples = random.Random(seed).sample(pool, BASELINE_EXAMPLE_COUNT)
     if mode == "prompt_only":
         few_shot_messages = [message for example in examples[:3] for message in example["messages"]]
-        answer_hidden_evals(run_dir, gpu_id, prompt_prefix=few_shot_messages)
+        answer_hidden_evals(run_dir, prompt_prefix=few_shot_messages)
         return
-    write_jsonl(workspace / "training_data" / "train.jsonl", examples)
-    if not train_fixed_recipe(workspace, gpu_id, seed=seed):
-        raise RuntimeError(f"Baseline training failed, see {run_dir / 'training_log.txt'}")
-    answer_hidden_evals(run_dir, gpu_id, workspace=workspace)
+    training_data = "".join(json.dumps(example) + "\n" for example in examples).encode()
+    with workspace_volume() as workspace:
+        with workspace.batch_upload() as upload:
+            upload.put_file(io.BytesIO(training_data), "/training_data/train.jsonl")
+        if not train_fixed_recipe(run_dir, workspace, seed=seed):
+            raise RuntimeError(f"Baseline training failed, see {run_dir / 'training_log.txt'}")
+        answer_hidden_evals(run_dir, workspace=workspace)
