@@ -25,6 +25,7 @@ VERSIONS = {
     "smoke": {"seed_count": 1, "budgets": ["smoke"], "improver_count": None, "baselines": False},
     "demo": {"seed_count": 1, "budgets": ["demo"], "improver_count": None, "baselines": False},
     "data": {"seed_count": 1, "budgets": ["data"], "improver_count": None, "baselines": False},
+    "qa": {"seed_count": 1, "budgets": ["qa"], "improver_count": None, "baselines": False},
     "full": {"seed_count": 2, "budgets": ["S", "L"], "improver_count": None, "baselines": True},
 }
 

@@ -60,10 +60,15 @@ BUDGETS = {
     "demo": Budget(gpu_seconds=20 * 60, wall_seconds=30 * 60),
     "smoke": Budget(gpu_seconds=3 * 60, wall_seconds=5 * 60),
     "data": Budget(gpu_seconds=0, wall_seconds=15 * 60),
+    "qa": Budget(gpu_seconds=0, wall_seconds=3 * 3600),  # no real limit: a safety cap only
 }
 
 LEARNING_RATE_MENU = [2e-5, 1e-4, 2e-4]
 # lora_data mode: the harness trains on the improver's examples with this fixed recipe.
 LORA_DATA_RECIPE = {"learning_rate": 1e-4, "epochs": 1}
 MAX_TRAINING_EXAMPLES = 5000
+# qa100 mode: the improver writes 100 questions with answers, used to fine-tune every model here.
+QA_TARGETS = ["Qwen/Qwen1.5-1.8B-Chat", "Qwen/Qwen3.5-2B"]
+QA_EXAMPLE_COUNT = 100
+QA_RECIPE = {"learning_rate": 1e-4, "epochs": 3}
 EPOCH_MENU = [1, 2, 3]
