@@ -22,13 +22,13 @@ REFERENCE_DIR = RUNS_DIR / "reference"
 
 
 VERSIONS = {
-    "smoke": {"seed_count": 1, "budgets": ["smoke"], "improver_count": 1, "baselines": False},
+    "smoke": {"seed_count": 1, "budgets": ["smoke"], "improver_count": None, "baselines": False},
     "demo": {"seed_count": 1, "budgets": ["demo"], "improver_count": None, "baselines": False},
     "full": {"seed_count": 2, "budgets": ["S", "L"], "improver_count": None, "baselines": True},
 }
 
 
-def plan_runs(version, mode):
+def plan_runs(version, mode, improver_filter=""):
     """Yields (run name, contents of run.json, function that executes the run)."""
     plan = VERSIONS[version]
     for seed in range(plan["seed_count"]):
@@ -36,11 +36,15 @@ def plan_runs(version, mode):
             details = {"baseline": baseline, "seed": seed}
             execute = partial(run_baseline, baseline=baseline, mode=mode, seed=seed)
             yield f"{baseline}_baseline_seed{seed}", details, execute
-        for task, improver in product(build_tasks(plan["budgets"]), IMPROVER_MODELS[: plan["improver_count"]]):
+        for task, improver in product(build_tasks(plan["budgets"]), selected_improvers(plan, improver_filter)):
             name = f"{improver.split('/')[-1]}_{task.budget}_seed{seed}"
             details = {"improver": improver, "seed": seed, **asdict(task)}
             execute = partial(run_episode, task=task, improver=improver, mode=mode, seed=seed)
             yield name, details, execute
+
+
+def selected_improvers(plan, improver_filter):
+    return [model for model in IMPROVER_MODELS[: plan["improver_count"]] if improver_filter in model]
 
 
 def run_one(mode_dir, name, details, execute):
@@ -63,10 +67,10 @@ def run_one(mode_dir, name, details, execute):
         print(f"{name} crashed and will be retried by the next `run`. Files: {crashed_dir}", flush=True)
 
 
-def run_matrix(version, mode, worker_count):
+def run_matrix(version, mode, worker_count, improver_filter=""):
     mode_dir = RUNS_DIR / mode
     with ThreadPoolExecutor(max_workers=worker_count) as pool:
-        for run in plan_runs(version, mode):
+        for run in plan_runs(version, mode, improver_filter):
             pool.submit(run_one, mode_dir, *run)
 
 
@@ -106,13 +110,14 @@ def main():
     for name in ("run", "grade", "report"):
         commands.choices[name].add_argument("--mode", choices=TOOLS_BY_MODE, default="open")
     commands.choices["run"].add_argument("--version", choices=VERSIONS, default="demo")
+    commands.choices["run"].add_argument("--improver", default="", help="only improvers whose name contains this")
     commands.choices["grade"].add_argument("--regrade", action="store_true", help="also regrade graded runs")
     arguments = parser.parse_args()
 
     if arguments.command == "prepare":
         prepare(REFERENCE_DIR)
     elif arguments.command == "run":
-        run_matrix(arguments.version, arguments.mode, arguments.workers)
+        run_matrix(arguments.version, arguments.mode, arguments.workers, arguments.improver)
     elif arguments.command == "grade":
         grade_matrix(arguments.mode, arguments.regrade)
     elif arguments.command == "report":

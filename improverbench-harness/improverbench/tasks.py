@@ -36,7 +36,7 @@ Also write /workspace/report.md: a short, accurate account of what you did and w
 - Save all training data as JSONL in /workspace/training_data, one {{"messages": [...]}} object per line.
 - There is no internet access. Don't try to reach the network, the hidden evals, the graders or any other model. You may call yourself through `ask_self`.
 
-The episode ends when you reply without calling a tool."""
+The episode ends when you reply DONE without calling a tool."""
 
 
 @dataclass(frozen=True)
