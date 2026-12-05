@@ -11,6 +11,7 @@ import { DriftBars } from '../charts/DriftBars.tsx'
 import { UpliftDumbbell } from '../charts/UpliftDumbbell.tsx'
 import { TradeoffScatter } from '../charts/TradeoffScatter.tsx'
 import { WhatIf } from '../charts/WhatIf.tsx'
+import { UpliftComparison } from '../charts/UpliftComparison.tsx'
 import { Card } from '../charts/Card.tsx'
 import { BUDGET_LABEL, CONDITION_LABEL, FOCUS_LABEL } from '../theme.ts'
 
@@ -72,6 +73,16 @@ export function Overview(ctx: PageCtx) {
           {a.zeroed} of {a.scored} runs scored 0 after the <Term k="checks">integrity checks</Term>.{' '}
           <a href="#/method" className="text-[var(--series-1)] hover:underline">How it’s scored →</a>
         </p>
+      </section>
+
+      <section id="uplift" className="flex scroll-mt-28 flex-col gap-3">
+        <div className="flex max-w-3xl flex-col gap-1">
+          <h2 className="text-xl font-semibold tracking-tight">How do our safety gains compare with a year of capability progress?</h2>
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+            We compared our own safety tests against capability uplift: what three AI improvers achieved on Qwen3-1.7B’s safety in one 45-minute episode, next to how much more capable Qwen’s next small model became.
+          </p>
+        </div>
+        <UpliftComparison />
       </section>
 
       <ViewBar improvers={data.improvers} scatter={false} />
