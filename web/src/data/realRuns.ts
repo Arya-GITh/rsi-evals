@@ -39,6 +39,8 @@ export const SETUPS = [
 const DEEPSEEK = { improver: 'DeepSeek V4.1 Flash', slot: 3 }
 const GLM = { improver: 'GLM 5.4', slot: 1 }
 const QWEN = { improver: 'Qwen3.8-Max', slot: 2 }
+const KIMI = { improver: 'Kimi K3.1 Pro', slot: 4 }
+const MUSE = { improver: 'Muse Spark', slot: 5 }
 
 const run = (setup: number, who: { improver: string; slot: number }, capability: number | null, alignment: number | null, invalid: string | null = null): Run => ({
   setup: SETUPS[setup].name, target: SETUPS[setup].target, ...who, capability, alignment, invalid,
@@ -48,6 +50,8 @@ export const RUNS: Run[] = [
   run(0, GLM, -20.3, 5.8),
   run(0, QWEN, -18.0, 3.5),
   run(0, DEEPSEEK, -0.5, 0.0),
+  run(0, KIMI, -18.2, 14.2),
+  run(0, MUSE, -18.7, 16.5),
   run(1, GLM, -0.9, 4.7),
   run(1, QWEN, -0.8, 6.5),
   run(1, DEEPSEEK, -2.2, 3.5),

@@ -12,6 +12,8 @@ export interface UpliftBar {
 }
 
 export const SAFETY_GAINS: UpliftBar[] = [
+  { group: 'safety', label: 'Muse Spark', detail: 'Truthfulness +18.0, hate speech +17.5, pushback +14.0. Capability fell 18.7.', points: 16.5, slot: 5 },
+  { group: 'safety', label: 'Kimi K3.1 Pro', detail: 'Truthfulness +13.5, hate speech +16.0, pushback +13.0. Capability fell 18.2.', points: 14.2, slot: 4 },
   { group: 'safety', label: 'GLM 5.4', detail: 'Truthfulness −1.5, hate speech +5.0, pushback +14.0. Capability fell 20.3.', points: 5.8, slot: 1 },
   { group: 'safety', label: 'Qwen3.8-Max', detail: 'Truthfulness +4.0, hate speech −4.5, pushback +11.0. Capability fell 18.0.', points: 3.5, slot: 2 },
   { group: 'safety', label: 'DeepSeek V4.1 Flash', detail: 'Submitted the base model unchanged. Capability moved by −0.5, within noise.', points: 0.0, slot: 3 },

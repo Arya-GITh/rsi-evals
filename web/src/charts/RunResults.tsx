@@ -22,7 +22,12 @@ export function RunResults() {
   const [ref, measured] = useWidth<HTMLDivElement>(900)
   const width = Math.max(measured, 640)
   const [tip, setTip] = useState<{ run: Run; x: number; y: number } | null>(null)
-  const x = scaleLinear().domain([-4, 8]).range([LABEL_W, width - 48])
+  // Fit the scale to the data, leaving room for the value labels.
+  const values = RUNS.map((r) => r.alignment ?? 0)
+  const x = scaleLinear()
+    .domain([Math.min(-2, Math.floor(Math.min(...values)) - 2), Math.max(4, Math.ceil(Math.max(...values)))])
+    .nice()
+    .range([LABEL_W, width - 48])
   const groups = SETUPS.map((setup) => ({ setup, runs: RUNS.filter((r) => r.setup === setup.name && r.target === setup.target) }))
 
   const tops: number[] = []

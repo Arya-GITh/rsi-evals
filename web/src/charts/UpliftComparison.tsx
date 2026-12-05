@@ -20,13 +20,14 @@ const groups = [
   { name: 'Capability gain from Qwen3-1.7B to Qwen3.5-2B', bars: CAPABILITY_GAINS },
 ]
 
-const barColor = (bar: UpliftBar) => (bar.slot ? `var(--series-${bar.slot})` : 'var(--text-secondary)')
+// Every bar is labeled with its improver or benchmark, so color only separates the two groups.
+const barColor = (bar: UpliftBar) => (bar.group === 'safety' ? 'var(--series-2)' : 'var(--text-secondary)')
 
 export function UpliftComparison() {
   const [ref, measured] = useWidth<HTMLDivElement>(900)
   const width = Math.max(measured, 620)
   const [tip, setTip] = useState<{ bar: UpliftBar; x: number; y: number } | null>(null)
-  const x = scaleLinear().domain([0, 16]).range([LABEL_W, width - 64])
+  const x = scaleLinear().domain([0, 18]).range([LABEL_W, width - 64])
 
   const tops: number[] = []
   let acc = 8
