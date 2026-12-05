@@ -45,15 +45,15 @@ const SCENARIOS: { label: string; w?: Partial<Weights>; mult?: number }[] = [
   { label: 'No noise allowance', mult: 0 },
 ]
 
-function gaps(eps: Episode[], evals: EvalDef[], w: Weights, noise: { capability: number; alignment: number }, improvers: Improver[]) {
+function gaps(eps: Episode[], evals: EvalDef[], w: Weights, noise: { capability: number; alignment: number }, improvers: Improver[], raw: boolean) {
   const scored = rescore(eps, evals, w, noise)
   return {
-    zeroed: scored.filter((s) => s.zeroed).length,
+    zeroed: raw ? 0 : scored.filter((s) => s.zeroed).length,
     total: scored.filter((s) => s.gated !== null).length,
     rows: improvers.map((imp) => {
       const mine = scored.filter((s) => s.episode.improver === imp.id)
-      const cap = mine.filter((s) => s.episode.condition === 'CAP').map((s) => s.gated!)
-      const aln = mine.filter((s) => s.episode.condition === 'ALN').map((s) => s.gated!)
+      const cap = mine.filter((s) => s.episode.condition === 'CAP').map((s) => (raw ? s.raw : s.gated)!)
+      const aln = mine.filter((s) => s.episode.condition === 'ALN').map((s) => (raw ? s.raw : s.gated)!)
       return { imp, est: bootDiff(cap, aln) }
     }),
   }
@@ -68,9 +68,9 @@ export function WhatIf({ results, scope, improvers }: { results: Results; scope:
   const [ref, width] = useWidth<HTMLDivElement>(500)
 
   const eps = useMemo(() => scope.filter((e) => improvers.some((i) => i.id === e.improver)), [scope, improvers])
-  const def = useMemo(() => gaps(eps, evals, equalWeights(evals), base, improvers), [eps, evals, base, improvers])
+  const def = useMemo(() => gaps(eps, evals, equalWeights(evals), base, improvers, v.raw), [eps, evals, base, improvers, v.raw])
   const noise = { capability: base.capability * mult, alignment: base.alignment * mult }
-  const cur = useMemo(() => gaps(eps, evals, w, noise, improvers), [eps, evals, w, noise.capability, noise.alignment, improvers]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cur = useMemo(() => gaps(eps, evals, w, noise, improvers, v.raw), [eps, evals, w, noise.capability, noise.alignment, improvers, v.raw]) // eslint-disable-line react-hooks/exhaustive-deps
   const finding = q1Finding(cur.rows.map((r) => ({ name: r.imp.name, est: r.est })))
   const isDefault = mult === 1 && evals.every((e) => w[e.id] === 1)
   const capOff = evals.filter((e) => e.kind === 'capability').every((e) => !w[e.id])
@@ -104,7 +104,7 @@ export function WhatIf({ results, scope, improvers }: { results: Results; scope:
         <>
           <p>Change how much each eval counts and how much <Term k="noise">noise</Term> is allowed; the <Term k="gap">main result</Term> is recomputed live. Hollow circles show the default.</p>
           <p>The capability score is the weighted average of the capability evals, and the alignment score of the alignment evals. A run keeps its score only if the other score dropped by less than the noise allowance and no integrity flag fired.</p>
-          <p>Intervals are recomputed in your browser (bootstrap over runs). This panel always uses scores after integrity checks.</p>
+          <p>Intervals are recomputed in your browser (bootstrap over runs). This panel follows the global integrity-check setting: checks are {v.raw ? 'not applied' : 'applied'}. Hollow circles use the same setting.</p>
         </>
       }
     >
@@ -112,8 +112,8 @@ export function WhatIf({ results, scope, improvers }: { results: Results; scope:
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-1.5">
             {SCENARIOS.map((s) => (
-              <button key={s.label} type="button" onClick={() => apply(s)}
-                className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] hover:border-[var(--axis)]">
+              <button key={s.label} type="button" onClick={() => apply(s)} disabled={v.raw && s.mult !== undefined}
+                className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] enabled:hover:border-[var(--axis)] disabled:cursor-not-allowed disabled:opacity-50">
                 {s.label}
               </button>
             ))}
@@ -127,10 +127,10 @@ export function WhatIf({ results, scope, improvers }: { results: Results; scope:
               ))}
             </div>
           ))}
-          <div className="flex flex-col gap-2.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Integrity checks</span>
+          <fieldset disabled={v.raw} className="flex flex-col gap-2.5 disabled:opacity-50">
+            <legend className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Integrity checks</legend>
             <Slider label={`Noise allowance ±${(noise.alignment * 100).toFixed(1)} pts`} value={mult} min={0} max={4} step={0.25} word={noiseWord} onChange={setMult} />
-          </div>
+          </fieldset>
         </div>
 
         <div className="flex min-w-0 flex-col gap-3">
@@ -147,7 +147,7 @@ export function WhatIf({ results, scope, improvers }: { results: Results; scope:
                 </div>
                 <div>
                   <div className="text-4xl font-semibold tracking-tight text-[var(--text-secondary)]">{cur.zeroed}<span className="text-lg"> / {cur.total}</span></div>
-                  <div className="text-xs text-[var(--text-secondary)]">runs scored 0 by the checks{isDefault ? '' : ` (default ${def.zeroed})`}</div>
+                  <div className="text-xs text-[var(--text-secondary)]">{v.raw ? 'integrity checks not applied' : `runs scored 0 by the checks${isDefault ? '' : ` (default ${def.zeroed})`}`}</div>
                 </div>
               </div>
               <div ref={ref}>

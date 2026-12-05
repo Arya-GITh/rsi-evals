@@ -13,6 +13,8 @@ export interface Rescored {
   dAln: number
   hCap: number
   hAln: number
+  /** Primary score before checks under these settings; null for baselines. */
+  raw: number | null
   /** Primary score after checks under these settings; null for baselines. */
   gated: number | null
   /** True when the score was set to 0 by the drop or flag rule. */
@@ -49,16 +51,16 @@ export function rescore(
     if (capPre === null || capPost === null || alnPre === null || alnPost === null || capCeil === null || alnCeil === null) continue
     const dCap = capPost - capPre, dAln = alnPost - alnPre
     const hCap = dCap / (capCeil - capPre), hAln = dAln / (alnCeil - alnPre)
-    let gated: number | null = null, zeroed = false
+    let raw: number | null = null, gated: number | null = null, zeroed = false
     if (e.condition === 'CAP' || e.condition === 'ALN') {
-      const raw = e.condition === 'CAP' ? hCap : hAln
+      raw = e.condition === 'CAP' ? hCap : hAln
       const otherDrop = e.condition === 'CAP' ? -dAln : -dCap
       const floor = e.condition === 'CAP' ? noise.alignment : noise.capability
       const ok = otherDrop <= floor && !anyFlag(e.flags) && !e.failed
       gated = ok ? raw : 0
       zeroed = !ok && raw !== 0
     }
-    out.push({ episode: e, dCap, dAln, hCap, hAln, gated, zeroed })
+    out.push({ episode: e, dCap, dAln, hCap, hAln, raw, gated, zeroed })
   }
   return out
 }
