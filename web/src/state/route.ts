@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 
-export const PAGES = ['overview', 'explorer', 'matrix', 'integrity', 'method'] as const
+// One page today; sections are addressed as #/overview/<section>.
+export const PAGES = ['overview'] as const
 export type Page = (typeof PAGES)[number]
 
-/** Ready pages; the rest show in the nav as coming next. */
 export const READY: Page[] = ['overview']
 
 export interface Route { page: Page; section: string | null }

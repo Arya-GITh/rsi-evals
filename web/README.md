@@ -1,4 +1,4 @@
-# ImproverBench results site
+# Safe RSI results site
 
 Static, interactive results site. The plan, chart list, theme and hosting decisions are in
 [PLAN.md](PLAN.md).

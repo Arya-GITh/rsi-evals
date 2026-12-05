@@ -1,4 +1,4 @@
-// The ImproverBench scoring rules, as written in the plan. The real numbers come
+// The Safe RSI scoring rules, as written in the plan. The real numbers come
 // from the Python exporter; this copy is used by the mock generator and tests,
 // and must stay in step with rsi_evals/reports.
 

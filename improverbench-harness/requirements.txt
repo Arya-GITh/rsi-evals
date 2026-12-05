@@ -1,5 +1,6 @@
 datasets
 huggingface_hub
 litellm
+modal
 numpy
 tenacity  # needed by litellm to retry

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "ImproverBench web results",
+  "title": "Safe RSI web results",
   "description": "Shape of web/public/data/results.json. Written by rsi_evals/reports/export_web.py (real) or web/scripts/gen-mock.ts (mock). Mirrors web/src/data/types.ts.",
   "type": "object",
   "required": ["meta", "evals", "improvers", "episodes", "summary", "judge"],

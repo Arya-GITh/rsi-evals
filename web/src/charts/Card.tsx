@@ -27,7 +27,7 @@ function ToolButton({ label, onClick, active, children }: { label: string; onCli
 }
 
 export function Card({
-  id, kicker, title, subtitle, controls, notes, table, children, filename,
+  id, kicker, title, subtitle, controls, notes, table, children, filename, isTable = false,
 }: {
   /** Anchor for jump links and "copy link". */
   id: string
@@ -38,12 +38,14 @@ export function Card({
   notes?: ReactNode
   table?: TableData
   filename?: string
+  /** The body is itself a table: no chart/table toggle and no PNG; CSV stays. */
+  isTable?: boolean
   children: ReactNode
 }) {
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const [copied, setCopied] = useState(false)
   const bodyRef = useRef<HTMLDivElement>(null)
-  const name = filename ?? `improverbench-${id}`
+  const name = filename ?? `safe-rsi-${id}`
 
   const copyLink = async () => {
     const page = location.hash.replace(/^#\/?/, '').split('/')[0] || 'overview'
@@ -55,10 +57,10 @@ export function Card({
     const svg = bodyRef.current?.querySelector('svg[role="img"]') as SVGSVGElement | null
     if (svg) void downloadSvgPng(svg, name, title)
   }
-  const hasSvg = id !== 'matrix'
+  const hasSvg = !isTable
 
   return (
-    <section id={id} className="flex min-w-0 scroll-mt-28 flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-5">
+    <section id={id} className="flex min-w-0 scroll-mt-28 flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 max-w-2xl flex-col gap-1">
           {kicker && <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{kicker}</span>}
@@ -66,7 +68,7 @@ export function Card({
           {subtitle && <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{subtitle}</p>}
         </div>
         <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] p-0.5" role="toolbar" aria-label="Chart tools">
-          {table && (
+          {table && !isTable && (
             <ToolButton label={view === 'chart' ? 'Show as table' : 'Show as chart'} onClick={() => setView(view === 'chart' ? 'table' : 'chart')} active={view === 'table'}>
               <path d="M3 5h18v14H3zM3 10h18M3 15h18M9 5v14" />
             </ToolButton>
