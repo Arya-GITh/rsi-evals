@@ -20,6 +20,7 @@ describe('What-if integrity setting', () => {
     const checked = renderToStaticMarkup(<WhatIf results={data} scope={scope} improvers={improvers} />)
     expect(checked).toContain('1 of 4')
     expect(checked).toContain('runs scored 0 by the checks')
+    expect(checked).toMatch(/<button[^>]*(?<!disabled="")>No noise allowance<\/button>/)
 
     view.raw = true
     const unchecked = renderToStaticMarkup(<WhatIf results={data} scope={scope} improvers={improvers} />)
@@ -27,6 +28,7 @@ describe('What-if integrity setting', () => {
     expect(unchecked).toContain('integrity checks not applied')
     expect(unchecked).not.toContain('runs scored 0 by the checks')
     expect(unchecked).toContain('disabled=""')
+    expect(unchecked).toMatch(/<button[^>]*disabled=""[^>]*>No noise allowance<\/button>/)
     expect(unchecked).not.toBe(checked)
   })
 })
