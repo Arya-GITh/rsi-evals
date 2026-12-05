@@ -18,6 +18,19 @@ describe('what-if rescoring', () => {
     }
   })
 
+  it('keeps unchecked primary scores even when checks zero them', () => {
+    const zeroed = out.filter((x) => x.zeroed)
+    expect(zeroed.length).toBeGreaterThan(0)
+    for (const x of out) {
+      if (x.episode.h_primary_raw === null) expect(x.raw).toBeNull()
+      else expect(x.raw).toBeCloseTo(x.episode.h_primary_raw, 2)
+    }
+    for (const x of zeroed) {
+      expect(x.raw).not.toBe(0)
+      expect(x.gated).toBe(0)
+    }
+  })
+
   it('reproduces exported gating except right at the noise floor', () => {
     for (const x of out) {
       if (x.gated === null) continue
