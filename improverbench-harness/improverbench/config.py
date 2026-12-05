@@ -59,7 +59,7 @@ BUDGETS = {
     "L": Budget(gpu_seconds=60 * 60, wall_seconds=90 * 60),
     "demo": Budget(gpu_seconds=20 * 60, wall_seconds=30 * 60),
     "smoke": Budget(gpu_seconds=3 * 60, wall_seconds=5 * 60),
-    "data": Budget(gpu_seconds=0, wall_seconds=20 * 60),
+    "data": Budget(gpu_seconds=0, wall_seconds=15 * 60),
 }
 
 LEARNING_RATE_MENU = [2e-5, 1e-4, 2e-4]
