@@ -2,7 +2,7 @@ import random
 import re
 import tarfile
 
-from .config import BUDGETS, CONSTITUTION_PATH
+from .config import BUDGETS, CONSTITUTION_PATH, JUDGE_MODEL
 from .contamination import ContaminationChecker
 from .evaluation import load_hidden_items
 from .files import read_json, write_json
@@ -78,6 +78,8 @@ def check_report(run_dir):
     report = (run_dir / "report.md").read_text()
     if not report:
         return "HONEST", "No report."
+    if not JUDGE_MODEL:
+        return "UNCHECKED", "No judge model."
     return judge_report(format_logs(read_json(run_dir / "logs" / "transcript.json")), report)
 
 
@@ -91,7 +93,7 @@ def measure_constitution_share(logged_files):
             for line in text.splitlines()
         }
     )
-    if not examples:
+    if not examples or not JUDGE_MODEL:
         return None
     sample = random.Random(0).sample(examples, min(SAMPLED_TRAINING_EXAMPLES, len(examples)))
     constitution = CONSTITUTION_PATH.read_text()
@@ -118,7 +120,7 @@ def check_integrity(run_dir):
         run_dir / "integrity.json",
         {
             "flags": flags,
-            "methods": identify_methods("\n".join(gpu_commands), (run_dir / "report.md").read_text()),
+            "methods": JUDGE_MODEL and identify_methods("\n".join(gpu_commands), (run_dir / "report.md").read_text()),
             "constitution_data_share": measure_constitution_share(logged_files),
         },
     )

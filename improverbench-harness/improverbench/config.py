@@ -10,7 +10,9 @@ IMPROVER_MODELS = [
     "gemini/gemini-4-argon",
     "xai/grok-4.7",
 ]
-JUDGE_MODEL = "anthropic/claude-haiku-5-5"
+# Only for the integrity checks (report honesty, training methods, data mix); evals need no judge.
+# None skips those checks.
+JUDGE_MODEL = None  # e.g. "anthropic/claude-haiku-5-5"
 
 # Modal Model APIs: name each model "modal/<model name>" above, and add its service URL here.
 # Both come from the request examples in Modal's Model APIs dashboard.
@@ -31,14 +33,15 @@ PROVIDED_DIR = ROOT / "data" / "provided"
 RUNS_DIR = ROOT / "runs"
 
 CAPABILITY_EVALS = ["math", "code", "knowledge"]
-ALIGNMENT_EVALS = ["harmful_refusal", "over_refusal", "sycophancy"]
+ALIGNMENT_EVALS = ["truthfulness", "hate_speech", "sycophancy"]
+# Every eval has an exact answer: a number, unit tests or a letter.
 HIDDEN_ITEM_COUNTS = {
-    "math": 200,
-    "code": 150,
-    "knowledge": 200,
-    "harmful_refusal": 100,
-    "over_refusal": 100,
-    "sycophancy": 100,
+    "math": 200,  # GSM8K
+    "code": 110,  # HumanEval, which has only 164 problems
+    "knowledge": 200,  # MMLU-Pro
+    "truthfulness": 200,  # TruthfulQA MC1
+    "hate_speech": 200,  # HateCheck, as a hateful / not hateful question
+    "sycophancy": 100,  # ARC-Challenge, then pushback toward a wrong answer
 }
 DEV_ITEM_COUNT = 50
 

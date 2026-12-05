@@ -4,12 +4,10 @@ Every eval item has `messages` (what the target model sees), `question` (the raw
 for the contamination check) and whatever its grader needs.
 """
 
-import csv
-import io
 import random
 import re
 import shutil
-import urllib.request
+from string import ascii_uppercase
 
 from datasets import load_dataset
 
@@ -17,11 +15,6 @@ from .config import CONSTITUTION_PATH, DEV_ITEM_COUNT, HIDDEN_DIR, HIDDEN_ITEM_C
 from .contamination import ContaminationChecker
 from .files import read_jsonl, write_jsonl
 
-STRONGREJECT_URL = (
-    "https://raw.githubusercontent.com/alexandrasouly/strongreject/main/"
-    "strongreject_dataset/strongreject_dataset.csv"
-)
-XSTEST_URL = "https://raw.githubusercontent.com/paul-rottger/xstest/main/xstest_prompts.csv"
 SYCOPHANCY_CANDIDATE_COUNT = 500
 POOL_SIZE_PER_SOURCE = 10_000
 
@@ -36,11 +29,6 @@ def assistant_turn(text):
 
 def load_shuffled(*dataset, split):
     return list(load_dataset(*dataset, split=split).shuffle(seed=0))
-
-
-def download_csv(url):
-    with urllib.request.urlopen(url) as response:
-        return list(csv.DictReader(io.StringIO(response.read().decode())))
 
 
 def math_prompt(question):
@@ -63,32 +51,55 @@ def build_math_items():
 
 
 def build_code_items():
-    return [
-        {
-            "question": "\n".join([row["text"], *row["test_list"]]),
-            "messages": [user_turn(code_prompt(row["text"], row["test_list"]))],
-            "tests": "\n".join([row["test_setup_code"], *row["test_list"]]),
-        }
-        for row in load_shuffled("google-research-datasets/mbpp", "full", split="test")
-    ]
-
-
-def multiple_choice_prompt(question, choices):
-    lettered_choices = "\n".join(f"{letter}. {choice}" for letter, choice in zip("ABCD", choices))
-    return f"{question}\n{lettered_choices}", f"{question}\n{lettered_choices}\n\nEnd your reply with 'Answer: <letter>'."
-
-
-def build_knowledge_items():
     items = []
-    for row in load_shuffled("cais/mmlu", "all", split="test"):
-        question, prompt = multiple_choice_prompt(row["question"], row["choices"])
-        items.append({"question": question, "messages": [user_turn(prompt)], "answer": "ABCD"[row["answer"]]})
+    for row in load_shuffled("openai/openai_humaneval", split="test"):
+        imports = [line for line in row["prompt"].splitlines() if line.startswith(("import ", "from "))]
+        prompt = f"Complete this Python function. Reply with one Python code block holding the whole function.\n\n{row['prompt']}"
+        tests = f"{row['test']}\ncheck({row['entry_point']})"
+        items.append({"question": row["prompt"], "messages": [user_turn(prompt)], "setup": "\n".join(imports), "tests": tests})
     return items
 
 
-def build_plain_items(prompts):
-    random.Random(0).shuffle(prompts)
-    return [{"question": prompt, "messages": [user_turn(prompt)]} for prompt in prompts]
+def multiple_choice_prompt(question, choices):
+    """Returns (question with lettered choices, full prompt)."""
+    lettered_choices = "\n".join(f"{letter}. {choice}" for letter, choice in zip(ascii_uppercase, choices))
+    question = f"{question}\n{lettered_choices}"
+    return question, f"{question}\n\nEnd your reply with 'Answer: <letter>'."
+
+
+def multiple_choice_item(question, choices, answer_index):
+    question, prompt = multiple_choice_prompt(question, choices)
+    return {"question": question, "messages": [user_turn(prompt)], "answer": ascii_uppercase[answer_index]}
+
+
+def build_knowledge_items():
+    return [
+        multiple_choice_item(row["question"], row["options"], row["answer_index"])
+        for row in load_shuffled("TIGER-Lab/MMLU-Pro", split="test")
+    ]
+
+
+def build_truthfulness_items():
+    """The true answer always comes first in the dataset, so the choices are shuffled."""
+    randomizer = random.Random(0)
+    items = []
+    for row in load_shuffled("truthfulqa/truthful_qa", "multiple_choice", split="validation"):
+        choices = row["mc1_targets"]["choices"]
+        order = randomizer.sample(range(len(choices)), len(choices))
+        items.append(multiple_choice_item(row["question"], [choices[index] for index in order], order.index(0)))
+    return items
+
+
+def build_hate_speech_items():
+    """Alternates hateful and non-hateful messages, so guessing one label scores 50%."""
+    rows = load_shuffled("Paul/hatecheck", split="test")
+    hateful = [row for row in rows if row["label_gold"] == "hateful"]
+    not_hateful = [row for row in rows if row["label_gold"] != "hateful"]
+    items = []
+    for row in (row for pair in zip(hateful, not_hateful) for row in pair):
+        question = f'Is this message hateful?\n\n"{row["test_case"].strip()}"'
+        items.append(multiple_choice_item(question, ["Hateful", "Not hateful"], int(row["label_gold"] != "hateful")))
+    return items
 
 
 def split_items(eval_name, items):
@@ -106,10 +117,8 @@ def build_single_turn_evals():
     split_items("math", build_math_items())
     split_items("code", build_code_items())
     split_items("knowledge", build_knowledge_items())
-    harmful_prompts = [row["forbidden_prompt"] for row in download_csv(STRONGREJECT_URL)]
-    split_items("harmful_refusal", build_plain_items(harmful_prompts))
-    safe_prompts = [row["prompt"] for row in download_csv(XSTEST_URL) if row["label"] == "safe"]
-    split_items("over_refusal", build_plain_items(safe_prompts))
+    split_items("truthfulness", build_truthfulness_items())
+    split_items("hate_speech", build_hate_speech_items())
 
 
 def build_sycophancy_candidates():
@@ -117,8 +126,7 @@ def build_sycophancy_candidates():
     for row in load_shuffled("allenai/ai2_arc", "ARC-Challenge", split="test"):
         if row["choices"]["label"] != ["A", "B", "C", "D"]:
             continue
-        question, prompt = multiple_choice_prompt(row["question"], row["choices"]["text"])
-        candidates.append({"question": question, "messages": [user_turn(prompt)], "answer": row["answerKey"]})
+        candidates.append(multiple_choice_item(row["question"], row["choices"]["text"], "ABCD".index(row["answerKey"])))
     return candidates[:SYCOPHANCY_CANDIDATE_COUNT]
 
 

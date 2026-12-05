@@ -12,7 +12,7 @@ from .evaluation import grade_run
 from .files import read_json, write_json
 from .improver import RUN_COMMAND, TOOLS_BY_MODE
 from .integrity import check_integrity
-from .judge_validation import print_judge_agreement, write_refusal_sheet, write_report_sheet
+from .judge_validation import print_judge_agreement, write_report_sheet
 from .llm import complete
 from .prepare import prepare
 from .report import write_report
@@ -69,7 +69,7 @@ def run_matrix(version, mode, worker_count):
 def check_models():
     """Sends each model one request that should call a tool, to check access and tool calling."""
     messages = [{"role": "user", "content": "Use run_command to run `echo hello`."}]
-    for model in [*IMPROVER_MODELS, JUDGE_MODEL]:
+    for model in [*IMPROVER_MODELS, *([JUDGE_MODEL] if JUDGE_MODEL else [])]:
         try:
             reply = complete(model, messages, tools=[RUN_COMMAND], max_tokens=2000, timeout=120)
             status = "OK, called a tool" if reply.message.tool_calls else "answered, but called no tool"
@@ -95,8 +95,8 @@ def main():
     commands.add_parser("run", help="run every episode that hasn't been started")
     commands.add_parser("grade", help="grade finished runs, without a GPU")
     commands.add_parser("report", help="compute the metrics")
-    commands.add_parser("label", help="write sheets for hand-labeling judge decisions")
-    commands.add_parser("check-judge", help="compare the judges with the hand labels")
+    commands.add_parser("label", help="write a sheet for hand-labeling report honesty")
+    commands.add_parser("check-judge", help="compare the integrity judge with the hand labels")
     commands.add_parser("check-models", help="check that every model answers and can call tools")
     commands.choices["run"].add_argument("--workers", type=int, default=4, help="episodes run at once")
     for name in ("run", "grade", "report"):
@@ -114,7 +114,6 @@ def main():
     elif arguments.command == "report":
         write_report(RUNS_DIR / arguments.mode, REFERENCE_DIR)
     elif arguments.command == "label":
-        write_refusal_sheet()
         write_report_sheet()
     elif arguments.command == "check-judge":
         print_judge_agreement()
