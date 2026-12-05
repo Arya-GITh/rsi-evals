@@ -56,6 +56,8 @@ class Container:
 
     def __init__(self, volumes=None, gpu=False, cpus=8, memory_mib=32768, network=False):
         self.volumes = volumes or {}
+        self.workdir = "/workspace" if "/workspace" in self.volumes else "/tmp"
+        # The main process stays out of /workspace: a process inside it blocks volume reloads.
         self.sandbox = modal.Sandbox.create(
             "sleep",
             "infinity",
@@ -67,7 +69,7 @@ class Container:
             memory=(memory_mib, memory_mib),
             block_network=not network,
             timeout=MAX_CONTAINER_SECONDS,
-            workdir="/workspace" if "/workspace" in self.volumes else "/tmp",
+            workdir="/tmp",
         )
 
     def __enter__(self):
@@ -89,7 +91,9 @@ class Container:
             command = ["timeout", "-k", "5", str(timeout), *command]
             # Background processes can hold the output open after `timeout` ends the command.
             exec_timeout = timeout + 30
-        process = self.sandbox.exec("bash", "-c", '"$@" 2>&1', "_", *command, timeout=exec_timeout, env=env)
+        process = self.sandbox.exec(
+            "bash", "-c", '"$@" 2>&1', "_", *command, timeout=exec_timeout, env=env, workdir=self.workdir
+        )
         process.stdin.write(stdin)
         process.stdin.write_eof()
         process.stdin.drain()
@@ -101,7 +105,9 @@ class Container:
 
     def run_for_bytes(self, *command):
         """Returns (exit code, stdout as bytes)."""
-        process = self.sandbox.exec(*command, text=False, stderr=modal.stream_type.StreamType.DEVNULL)
+        process = self.sandbox.exec(
+            *command, text=False, stderr=modal.stream_type.StreamType.DEVNULL, workdir=self.workdir
+        )
         output = process.stdout.read()
         return process.wait(), output
 

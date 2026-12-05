@@ -7,6 +7,7 @@ CEILING_MODEL = None  # e.g. "Qwen/Qwen3-8B"
 IMPROVER_MODELS = [
     "modal/deepseek-ai/DeepSeek-V4.1-Flash",
     "modal/zai-org/GLM-5.4",
+    "modal/Qwen/Qwen3.8-2.4T-A95B",  # Qwen3.8-Max
 ]
 # Only for the integrity checks (report honesty, training methods); evals need no judge.
 # None skips those checks.
@@ -17,6 +18,7 @@ JUDGE_MODEL = None  # e.g. "anthropic/claude-haiku-5-5"
 MODAL_ENDPOINTS = {
     "deepseek-ai/DeepSeek-V4.1-Flash": "https://sameermehta512--ep-deepseek-v4-1-flash-server.us-west.modal.direct",
     "zai-org/GLM-5.4": "https://sameermehta512--ep-glm-5-4-server.us-west.modal.direct",
+    "Qwen/Qwen3.8-2.4T-A95B": "https://sameermehta512--ep-qwen3-8-2-4t-a95b-server.us-west.modal.direct",
 }
 
 # Every run must use the same GPU type, since budgets are in GPU-minutes.

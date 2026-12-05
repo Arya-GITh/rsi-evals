@@ -63,7 +63,10 @@ class Sandbox:
         try:
             self.container.sandbox.reload_volumes()
         except Exception as error:
-            output += f"\n[The job's files may not be visible yet ({error!r}). Close open files in /workspace.]"
+            output += (
+                f"\n[The job's files may not be visible yet ({error!r}). "
+                "Stop background processes that use /workspace, then run another GPU job to refresh it.]"
+            )
         (self.log_dir / f"{job_name}_output.txt").write_text(output)
         return output
 
