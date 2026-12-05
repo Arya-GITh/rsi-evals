@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { UpliftComparison } from '../charts/UpliftComparison.tsx'
 import { RunResults } from '../charts/RunResults.tsx'
 import { BASE_SCORES, SETUPS } from '../data/realRuns.ts'
+import { CODE_URL } from './sections.ts'
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -112,6 +113,27 @@ export function Overview() {
           </details>
         </Prose>
       </Section>
+
+      <section id="run" className="flex scroll-mt-24 flex-col gap-4 border-t border-[var(--border)] pt-8">
+        <h2 className="serif text-2xl leading-tight">Run it yourself</h2>
+        <Prose>
+          <p>
+            You need Python 3.12 and a <a className="inline-link" href="https://modal.com" target="_blank" rel="noreferrer">Modal</a> account. From <code>improverbench-harness/</code> in the <a className="inline-link" href={`${CODE_URL}/tree/improverbench-lora/improverbench-harness`} target="_blank" rel="noreferrer">repo</a>:
+          </p>
+        </Prose>
+        <pre className="max-w-3xl overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface-1)] p-4 text-sm leading-relaxed"><code>{`pip install -r requirements.txt
+modal token new
+python -m improverbench prepare
+python -m improverbench run --version smoke   # 5-minute test
+python -m improverbench run --version demo    # 30-minute run
+python -m improverbench grade
+python -m improverbench report`}</code></pre>
+        <Prose>
+          <p>
+            Each setup on this page has its own branch and command, listed in the <a className="inline-link" href={`${CODE_URL}/blob/improverbench-lora/README.md`} target="_blank" rel="noreferrer">README</a>.
+          </p>
+        </Prose>
+      </section>
     </div>
   )
 }
