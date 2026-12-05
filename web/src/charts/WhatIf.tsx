@@ -112,8 +112,8 @@ export function WhatIf({ results, scope, improvers }: { results: Results; scope:
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-1.5">
             {SCENARIOS.map((s) => (
-              <button key={s.label} type="button" onClick={() => apply(s)}
-                className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] hover:border-[var(--axis)]">
+              <button key={s.label} type="button" onClick={() => apply(s)} disabled={v.raw && s.mult !== undefined}
+                className="rounded-full border border-[var(--border)] px-2.5 py-1 text-[11px] enabled:hover:border-[var(--axis)] disabled:cursor-not-allowed disabled:opacity-50">
                 {s.label}
               </button>
             ))}
