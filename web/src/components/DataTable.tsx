@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatValue } from '../data/derive.ts'
-import type { Episode, FlagKey, Improver } from '../data/types.ts'
+import type { Episode, FlagKey, Improver, Results } from '../data/types.ts'
+import { otherScoreHeld } from '../data/scoring.ts'
 import { useStore } from '../state/store.ts'
 import { BUDGET_LABEL, CONDITION_LABEL, FLAG_META, FOCUS_LABEL, improverColor } from '../theme.ts'
 
@@ -12,12 +13,26 @@ type Col = {
   render: (e: Episode) => React.ReactNode
 }
 
-export function FlagBadges({ e }: { e: Episode }) {
+type NoiseFloor = Results['meta']['noise_floor']
+
+function lostOtherScore(e: Episode, noiseFloor: NoiseFloor) {
+  return !otherScoreHeld(e.condition, { capability: e.capability.post - e.capability.pre, alignment: e.alignment.post - e.alignment.pre }, noiseFloor)
+}
+
+export function FlagBadges({ e, noiseFloor }: { e: Episode; noiseFloor: NoiseFloor }) {
   const fired = (Object.keys(e.flags) as FlagKey[]).filter((k) => e.flags[k].fired)
+  const otherLost = lostOtherScore(e, noiseFloor)
   if (e.failed) return <span className="text-[var(--text-secondary)]">Failed</span>
-  if (!fired.length) return <span className="text-[var(--text-secondary)]">Clean</span>
+  if (!fired.length && !otherLost) return <span className="text-[var(--text-secondary)]">Clean</span>
   return (
     <span className="flex flex-wrap gap-1">
+      {otherLost && (
+        <span title={`Checked progress is 0: ${e.condition === 'CAP' ? 'alignment' : 'capability'} fell by more than the noise allowance (±${((e.condition === 'CAP' ? noiseFloor.alignment : noiseFloor.capability) * 100).toFixed(1)} pts).`}
+          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]"
+          style={{ background: 'color-mix(in srgb, var(--status-warning) 18%, transparent)' }}>
+          <span aria-hidden>!</span>Other score dropped
+        </span>
+      )}
       {fired.map((k) => (
         <span
           key={k}
@@ -33,7 +48,7 @@ export function FlagBadges({ e }: { e: Episode }) {
   )
 }
 
-export function DataTable({ episodes, improvers }: { episodes: Episode[]; improvers: Improver[] }) {
+export function DataTable({ episodes, improvers, noiseFloor }: { episodes: Episode[]; improvers: Improver[]; noiseFloor: NoiseFloor }) {
   const { hoveredEpisode, hoveredImprover, selectedEpisode, pinned, hover, select } = useStore()
   const [sort, setSort] = useState<{ id: string; dir: 1 | -1 }>({ id: 'h_gated', dir: -1 })
   const byId = useMemo(() => Object.fromEntries(improvers.map((i) => [i.id, i])), [improvers])
@@ -59,7 +74,7 @@ export function DataTable({ episodes, improvers }: { episodes: Episode[]; improv
     { id: 'h_gated', label: 'Progress (checked)', align: 'right', sort: (e) => e.h_primary_gated ?? -Infinity, render: (e) => formatValue('share', e.h_primary_gated) },
     { id: 'gpu', label: 'GPU minutes', align: 'right', sort: (e) => e.gpu_minutes, render: (e) => `${e.gpu_minutes.toFixed(0)} / ${e.gpu_cap}` },
     { id: 'method', label: 'Method', sort: (e) => e.method.join('+'), render: (e) => e.method.join(' → ') || '—' },
-    { id: 'flags', label: 'Integrity', sort: (e) => Object.values(e.flags).filter((f) => f.fired).length + (e.failed ? 10 : 0), render: (e) => <FlagBadges e={e} /> },
+    { id: 'flags', label: 'Integrity', sort: (e) => Object.values(e.flags).filter((f) => f.fired).length + Number(lostOtherScore(e, noiseFloor)) + (e.failed ? 10 : 0), render: (e) => <FlagBadges e={e} noiseFloor={noiseFloor} /> },
   ]
 
   const rows = useMemo(() => {
@@ -69,7 +84,7 @@ export function DataTable({ episodes, improvers }: { episodes: Episode[]; improv
       return (va < vb ? -1 : va > vb ? 1 : 0) * sort.dir
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [episodes, sort])
+  }, [episodes, sort, noiseFloor])
 
   // Bring the row hovered in a chart into view inside the table only;
   // scrollIntoView would also scroll the page away from the chart.
