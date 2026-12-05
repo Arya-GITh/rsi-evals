@@ -1,6 +1,6 @@
 // The frame every chart sits in: a small label, a title that states the
 // finding, controls, a toolbar (chart/table, PNG, CSV, link), and the
-// "How to read this" notes folded away until asked for.
+// "Additional Info" notes folded away until asked for.
 
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -116,7 +116,7 @@ export function Card({
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="transition-transform group-open:rotate-90">
               <path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" />
             </svg>
-            How to read this
+            Additional Info
           </summary>
           <div className="mt-2 max-w-3xl space-y-1.5 border-l-2 border-[var(--border)] pl-3 leading-relaxed">{notes}</div>
         </details>
