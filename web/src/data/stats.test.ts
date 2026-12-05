@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 import type { Results } from './types.ts'
 import { asymmetryGap, bootDiff, bootMean, exportedSummary } from './stats.ts'
 import { DEFAULTS } from '../state/url.ts'
-import { PRESETS, activePreset, presetState } from '../state/presets.ts'
 
 const results: Results = JSON.parse(readFileSync(new URL('../../public/data/results.json', import.meta.url), 'utf8'))
 
@@ -38,12 +37,3 @@ describe('Q1 estimates', () => {
   })
 })
 
-describe('presets', () => {
-  it('each preset is recognized as active after applying it', () => {
-    for (const p of PRESETS) expect(activePreset(presetState(p, { hidden: ['imp2'], pinned: [] }))).toBe(p.id)
-  })
-  it('a view that only shares part of a preset is not that preset', () => {
-    expect(activePreset({ ...DEFAULTS, focus: ['math'], budgets: ['S'] })).toBeNull()
-    expect(activePreset(DEFAULTS)).toBeNull()
-  })
-})

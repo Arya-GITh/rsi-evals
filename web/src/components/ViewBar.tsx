@@ -1,8 +1,6 @@
 import type { Improver } from '../data/types.ts'
 import { useStore } from '../state/store.ts'
 import { DEFAULTS } from '../state/url.ts'
-import { PRESETS, activePreset, presetState } from '../state/presets.ts'
-import { go } from '../state/route.ts'
 import { ModelChips } from './ModelChips.tsx'
 import { Segmented } from './ui.tsx'
 import { Term } from './Term.tsx'
@@ -45,36 +43,6 @@ export function ViewBar({ improvers, scatter }: { improvers: Improver[]; scatter
           </button>
         </div>
       )}
-    </div>
-  )
-}
-
-/** Preset buttons; they set up the Explorer and open it. */
-export function PresetBar() {
-  const s = useStore()
-  const current = activePreset(s)
-  return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Preset views">
-      <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Presets</span>
-      {PRESETS.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          title={p.hint}
-          aria-pressed={current === p.id}
-          onClick={() => {
-            s.set(presetState(p, { hidden: s.hidden, pinned: s.pinned }))
-            go('explorer')
-          }}
-          className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-            current === p.id
-              ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--surface-1)]'
-              : 'border-[var(--border)] bg-[var(--surface-1)] hover:border-[var(--axis)]'
-          }`}
-        >
-          {p.label}
-        </button>
-      ))}
     </div>
   )
 }

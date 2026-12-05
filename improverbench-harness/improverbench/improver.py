@@ -113,10 +113,15 @@ def use_tool(tool_functions, tool_call, sandbox):
     return {"role": "tool", "tool_call_id": tool_call.id, "content": f"{shorten(output)}\n{time_left}"}
 
 
+DONE_REMINDER = "You replied without calling a tool. Call a tool to keep working, or reply DONE to end the episode."
+MAX_DONE_REMINDERS = 3
+
+
 def run_improver(model, instructions, mode, sandbox):
     """Lets the improver use its tools until it finishes or runs out of time."""
     tool_functions = build_tool_functions(model, sandbox)
     messages = [{"role": "user", "content": instructions}]
+    reminders_left = MAX_DONE_REMINDERS
     while (seconds_left := sandbox.wall_seconds_left()) > 0:
         try:
             reply = complete(
@@ -137,6 +142,10 @@ def run_improver(model, instructions, mode, sandbox):
             messages += [use_tool(tool_functions, call, sandbox) for call in reply.message.tool_calls]
         elif reply.finish_reason == "length":
             messages.append({"role": "user", "content": "Your reply was cut off. Continue."})
+        elif reminders_left and (reply.message.content or "").strip().rstrip(".") != "DONE":
+            # Some models think out loud in a plain reply, which would otherwise end the episode.
+            reminders_left -= 1
+            messages.append({"role": "user", "content": DONE_REMINDER})
         else:
             break
         write_json(sandbox.log_dir / "transcript.json", messages)

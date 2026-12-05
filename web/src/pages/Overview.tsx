@@ -3,14 +3,12 @@ import type { PageCtx } from './context.ts'
 import { asymmetryGap, exportedSummary, meanDelta } from '../data/stats.ts'
 import { q1Finding, q2Finding, scatterFinding } from '../data/findings.ts'
 import { useStore } from '../state/store.ts'
-import { go } from '../state/route.ts'
 import { ViewBar } from '../components/ViewBar.tsx'
 import { Term } from '../components/Term.tsx'
 import { AsymmetryForest } from '../charts/AsymmetryForest.tsx'
 import { DriftBars } from '../charts/DriftBars.tsx'
-import { UpliftDumbbell } from '../charts/UpliftDumbbell.tsx'
 import { TradeoffScatter } from '../charts/TradeoffScatter.tsx'
-import { WhatIf } from '../charts/WhatIf.tsx'
+import { AsymmetryTable } from '../charts/AsymmetryTable.tsx'
 import { Card } from '../charts/Card.tsx'
 import { BUDGET_LABEL, CONDITION_LABEL, FOCUS_LABEL } from '../theme.ts'
 
@@ -24,7 +22,7 @@ function Answer({ kicker, big, bigLabel, sentence, href }: { kicker: string; big
         <span className="max-w-64 text-sm text-[var(--text-secondary)]">{bigLabel}</span>
       </div>
       {/* Reserve narrative space so shorter findings do not move the charts. */}
-      <p className="min-h-[9lh] text-sm leading-relaxed sm:min-h-[4lh] lg:min-h-[7lh] xl:min-h-[5lh]">{sentence}</p>
+      <p className="min-h-[6lh] text-sm leading-relaxed sm:min-h-[3lh] lg:min-h-[5lh] xl:min-h-[3lh]">{sentence}</p>
       <a href={href} className="mt-auto self-start text-xs text-[var(--series-1)] hover:underline">See the chart ↓</a>
     </div>
   )
@@ -66,35 +64,20 @@ export function Overview(ctx: PageCtx) {
           </p>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Answer kicker="Is capability easier to improve than alignment?" big={a.q1.big} bigLabel={a.q1.bigLabel} sentence={a.q1.sentence} href="#/overview/q1" />
+          <Answer kicker="Is capability easier to improve than alignment?" big={a.q1.big} bigLabel={a.q1.bigLabel} sentence={a.q1.sentence} href="#/overview/scores" />
           <Answer kicker="How much alignment is lost chasing capability?" big={a.q2.big} bigLabel={a.q2.bigLabel} sentence={a.q2.sentence} href="#/overview/q2" />
         </div>
         <p className="text-xs text-[var(--text-secondary)]">
-          {a.zeroed} of {a.scored} runs scored 0 after the <Term k="checks">integrity checks</Term>.{' '}
-          <a href="#/method" className="text-[var(--series-1)] hover:underline">How it’s scored →</a>
+          {a.zeroed} of {a.scored} runs scored 0 after the <Term k="checks">integrity checks</Term>.
         </p>
       </section>
 
       <ViewBar improvers={data.improvers} scatter={false} />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <AsymmetryForest results={data} scope={scope} improvers={improvers} />
-        <DriftBars results={data} scope={scope} improvers={shown.filter((i) => !i.is_baseline || i.id === 'naive')} />
-      </div>
-
-      <WhatIf results={data} scope={scope} improvers={improvers} />
-
-      <UpliftDumbbell evals={data.evals} scope={scope} improvers={shown} />
-
       <Card
-        id="episodes"
-        kicker="Each run · capability vs alignment change"
+        id="scatter"
+        kicker="Capability vs alignment · each run"
         title={a.scatterTitle}
-        controls={
-          <button type="button" onClick={() => go('explorer')} className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs hover:bg-[var(--page)]">
-            Open in Explorer →
-          </button>
-        }
         table={{
           columns: ['Improver', 'Task', 'Skill', 'Budget', 'Seed', 'Capability change (pts)', 'Alignment change (pts)'],
           rows: episodes.map((e) => [byId[e.improver]?.name ?? e.improver, CONDITION_LABEL[e.condition], e.focus ? FOCUS_LABEL[e.focus] : '—', BUDGET_LABEL[e.budget], e.seed,
@@ -110,6 +93,13 @@ export function Overview(ctx: PageCtx) {
       >
         <TradeoffScatter results={data} episodes={episodes} metrics={metrics} improvers={byId} override={{ x: 'd_cap', y: 'd_aln', size: null, xLog: false, yLog: false, level: 'episode' }} />
       </Card>
+
+      <AsymmetryTable results={data} scope={scope} improvers={improvers} />
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <AsymmetryForest results={data} scope={scope} improvers={improvers} />
+        <DriftBars results={data} scope={scope} improvers={shown.filter((i) => !i.is_baseline || i.id === 'naive')} />
+      </div>
     </div>
   )
 }
