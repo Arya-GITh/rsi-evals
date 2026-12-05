@@ -29,6 +29,15 @@ export function JumpLinks({ sections, codeUrl }: { sections: { id: string; label
         <a
           key={s.id}
           href={`#/overview/${s.id}`}
+          onClick={(e) => {
+            // Scroll here rather than relying on the hash router, so the link works even if the hash is unchanged.
+            const el = document.getElementById(s.id)
+            if (!el) return
+            e.preventDefault()
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            history.replaceState(null, '', `#/overview/${s.id}`)
+            setActive(s.id)
+          }}
           aria-current={active === s.id ? 'location' : undefined}
           className={`${link} ${active === s.id ? 'text-[var(--text-primary)] underline decoration-[var(--accent)] decoration-2 underline-offset-[6px]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
         >

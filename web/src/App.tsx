@@ -11,7 +11,7 @@ function Header() {
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--page)]">
       <div className="mx-auto flex max-w-[1080px] flex-col gap-2 px-5 py-3 md:flex-row md:items-center md:gap-8 sm:px-8">
         <div className="flex items-center justify-between gap-4">
-          <a href="#/overview/answer" className="serif text-xl font-semibold whitespace-nowrap">Safe RSI</a>
+          <a href="#/overview/answer" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); history.replaceState(null, '', '#/overview/answer') }} className="serif text-xl font-semibold whitespace-nowrap">Safe RSI</a>
           <button
             type="button"
             aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
