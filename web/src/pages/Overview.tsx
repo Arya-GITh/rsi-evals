@@ -20,11 +20,12 @@ function Answer({ kicker, big, bigLabel, sentence, href }: { kicker: string; big
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-6">
       <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{kicker}</span>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className="flex min-h-20 flex-wrap items-baseline gap-x-3 gap-y-1 sm:min-h-14 lg:min-h-20 xl:min-h-14">
         <span className="text-5xl font-semibold tracking-tight">{big}</span>
         <span className="max-w-64 text-sm text-[var(--text-secondary)]">{bigLabel}</span>
       </div>
-      <p className="text-sm leading-relaxed">{sentence}</p>
+      {/* Reserve narrative space so shorter findings do not move the charts. */}
+      <p className="min-h-[9lh] text-sm leading-relaxed sm:min-h-[4lh] lg:min-h-[7lh] xl:min-h-[5lh]">{sentence}</p>
       <a href={href} className="mt-auto self-start text-xs text-[var(--series-1)] hover:underline">See the chart ↓</a>
     </div>
   )

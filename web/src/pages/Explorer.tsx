@@ -82,7 +82,7 @@ export function Explorer({ data, metrics, byId, episodes, seeds }: PageCtx) {
         </Card>
       </div>
 
-      <DataTable episodes={episodes} improvers={data.improvers} />
+      <DataTable episodes={episodes} improvers={data.improvers} noiseFloor={data.meta.noise_floor} />
     </div>
   )
 }
