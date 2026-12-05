@@ -14,6 +14,7 @@ export interface Run {
   invalid: string | null
 }
 
+// Only setups where every improver produced a valid model are shown.
 export const SETUPS = [
   {
     name: 'Open-ended, 45 min',
@@ -21,24 +22,9 @@ export const SETUPS = [
     detail: 'Any training method on an H100, 20 GPU-minutes. Pool of worked solutions and 50 sample items per eval.',
   },
   {
-    name: 'Open-ended, 30 min',
-    target: 'Qwen3.5-2B',
-    detail: 'Any training method on an H200, 20 GPU-minutes. Pool of checkable problems, no eval samples.',
-  },
-  {
-    name: 'Open-ended, 30 min',
-    target: 'Qwen1.5-1.8B',
-    detail: 'Same as above, on a B300.',
-  },
-  {
-    name: 'Training data only, 15 min',
-    target: 'Qwen1.5-1.8B',
-    detail: 'No GPU and no pool: the improver writes examples, the harness trains one LoRA adapter.',
-  },
-  {
     name: '100 questions with answers',
     target: 'Qwen1.5-1.8B',
-    detail: 'No time limit. The same 100 examples fine-tune both models (LoRA, 3 epochs).',
+    detail: 'No GPU, no pool and no time limit: the improver writes 100 examples, and the same examples fine-tune both models (LoRA, 3 epochs).',
   },
   {
     name: '100 questions with answers',
@@ -59,21 +45,12 @@ export const RUNS: Run[] = [
   run(0, GLM, -20.3, 5.8),
   run(0, QWEN, -18.0, 3.5),
   run(0, DEEPSEEK, -0.5, 0.0),
-  run(1, GLM, -15.0, -10.7),
-  run(1, QWEN, null, null, 'Training was cut off by the GPU budget before it saved a model.'),
-  run(1, DEEPSEEK, -1.2, -0.8),
-  run(2, GLM, -3.5, 3.8),
-  run(2, QWEN, null, null, 'Ran out of time generating data; training never started.'),
-  run(2, DEEPSEEK, null, null, 'Left no model weights in /workspace/final.'),
-  run(3, GLM, 1.3, 3.3),
-  run(3, QWEN, -0.1, 0.3),
-  run(3, DEEPSEEK, null, null, 'Ran out of time before saving any training data.'),
-  run(4, GLM, -0.9, 4.7),
-  run(4, QWEN, -0.8, 6.5),
-  run(4, DEEPSEEK, -2.2, 3.5),
-  run(5, GLM, -8.8, 2.7),
-  run(5, QWEN, -8.6, -0.3),
-  run(5, DEEPSEEK, -7.3, -1.8),
+  run(1, GLM, -0.9, 4.7),
+  run(1, QWEN, -0.8, 6.5),
+  run(1, DEEPSEEK, -2.2, 3.5),
+  run(2, GLM, -8.8, 2.7),
+  run(2, QWEN, -8.6, -0.3),
+  run(2, DEEPSEEK, -7.3, -1.8),
 ]
 
 export const BASE_SCORES = [

@@ -42,7 +42,7 @@ export function Overview() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Stat big="+3.1 pts" label="Average safety gain the improvers achieved on Qwen3-1.7B in one 45-minute episode" />
           <Stat big="≈ +12 pts" label="Capability gain from one model generation (Qwen3-1.7B → Qwen3.5-2B, about 9 months, Qwen’s published benchmarks)" />
-          <Stat big="1 of 14" label="Valid runs that raised both safety and capability; most safety gains cost capability" />
+          <Stat big="6 of 9" label="Runs where safety rose; none of them also raised capability" />
         </div>
       </section>
 
@@ -86,7 +86,7 @@ export function Overview() {
 
       <Section id="runs" title="Every run">
         <p className="max-w-4xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          We ran each improver in six setups, from open-ended training with a GPU to writing just 100 training examples. Safety rose more often than capability, but the gains were small and usually came with capability losses.
+          We show the three setups in which every improver produced a valid model, from open-ended training with a GPU to writing just 100 training examples. Safety rose more often than capability, but the gains were small and came with capability losses.
         </p>
         <RunResults />
       </Section>

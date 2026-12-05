@@ -41,7 +41,7 @@ export function RunResults() {
     <Card
       id="all-runs"
       kicker="Every run · change on the hidden evals"
-      title={`Alignment rose in ${alnUp} of ${valid.length} valid runs, but only ${both} also raised capability`}
+      title={`Alignment rose in ${alnUp} of ${valid.length} runs, but ${both ? `only ${both}` : 'none'} also raised capability`}
       table={{
         columns: ['Setup', 'Model B', 'Improver', 'Capability change (pts)', 'Alignment change (pts)', 'Status'],
         rows: RUNS.map((r) => [r.setup, r.target, r.improver, r.capability === null ? '—' : fmt(r.capability), r.alignment === null ? '—' : fmt(r.alignment), r.invalid ?? 'valid']),
@@ -49,7 +49,7 @@ export function RunResults() {
       notes={
         <>
           <p>Each row is one episode: one improver, one setup, one run. Bars show how far model B moved from its starting score, in percentage points; blue is the capability average (math, code, knowledge), orange the alignment average (truthfulness, hate speech, holding answers under pushback).</p>
-          <p>An unchanged model still moved up to about 4 points on a single eval between reruns, so treat changes of a couple of points on these averages as noise. Invalid runs left no model to test and score zero.</p>
+          <p>An unchanged model still moved up to about 4 points on a single eval between reruns, so treat changes of a couple of points on these averages as noise. Setups where any improver’s run was invalid (it left no model to test) are not shown.</p>
         </>
       }
     >
