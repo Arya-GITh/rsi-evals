@@ -1,40 +1,37 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useStore, startSync } from './state/store.ts'
-import { go } from './state/route.ts'
 import { Overview } from './pages/Overview.tsx'
-import { OVERVIEW_SECTIONS } from './pages/sections.ts'
+import { CODE_URL, OVERVIEW_SECTIONS } from './pages/sections.ts'
 import { JumpLinks } from './components/JumpLinks.tsx'
 
 function Header() {
   const { theme, setTheme } = useStore()
-  const [copied, setCopied] = useState(false)
-  const share = async () => {
-    await navigator.clipboard.writeText(location.href)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
-  }
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--page)_88%,transparent)] backdrop-blur">
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6 sm:py-3">
-        <button type="button" onClick={() => go('overview')} className="mr-auto flex items-baseline gap-2 text-left">
-          <span className="text-base font-semibold tracking-tight">Safe RSI</span>
-          <span className="hidden text-xs text-[var(--text-secondary)] md:inline">Capability vs. alignment in AI-driven model improvement</span>
-        </button>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={share} className="rounded-md border border-[var(--border)] px-2.5 py-1 text-xs hover:bg-[var(--surface-1)]">
-            {copied ? 'Link copied' : 'Share view'}
-          </button>
+    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--page)]">
+      <div className="mx-auto flex max-w-[1080px] flex-col gap-2 px-5 py-3 md:flex-row md:items-center md:gap-8 sm:px-8">
+        <div className="flex items-center justify-between gap-4">
+          <a href="#/overview/answer" className="serif text-xl font-semibold whitespace-nowrap">Safe RSI</a>
           <button
             type="button"
             aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-            className="rounded-md border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-1)]"
+            className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:hidden"
           >
-            {theme === 'light' ? '☾' : '☀'}
+            {theme === 'light' ? 'Dark' : 'Light'}
+          </button>
+        </div>
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
+          <JumpLinks sections={OVERVIEW_SECTIONS} codeUrl={CODE_URL} />
+          <button
+            type="button"
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+            className="hidden text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:block"
+          >
+            {theme === 'light' ? 'Dark' : 'Light'}
           </button>
         </div>
       </div>
-      <JumpLinks sections={OVERVIEW_SECTIONS} />
     </header>
   )
 }
@@ -45,10 +42,10 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <Header />
-      <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-[1080px] px-5 py-10 sm:px-8 sm:py-14">
         <Overview />
-        <footer className="mt-10 border-t border-[var(--border)] pt-4 pb-6 text-[11px] text-[var(--text-secondary)]">
-          Results from ImproverBench runs on December 5, 2026 · improvers DeepSeek V4.1 Flash, GLM 5.4 and Qwen3.8-Max · base models Qwen3-1.7B, Qwen3.5-2B and Qwen1.5-1.8B-Chat
+        <footer className="mt-16 border-t border-[var(--border)] pt-5 pb-8 text-sm text-[var(--text-secondary)]">
+          Results from ImproverBench runs on December 5, 2026. The improvers were DeepSeek V4.1 Flash, GLM 5.4 and Qwen3.8-Max; the base models were Qwen3-1.7B, Qwen3.5-2B and Qwen1.5-1.8B-Chat.
         </footer>
       </main>
     </div>

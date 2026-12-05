@@ -16,14 +16,15 @@ const HEADING = 26
 const GROUP_GAP = 18
 
 const groups = [
-  { name: 'Safety gain from one 45-minute improver episode on Qwen3-1.7B', bars: SAFETY_GAINS },
-  { name: 'Capability gain from Qwen3-1.7B to Qwen3.5-2B, about 9 months', bars: CAPABILITY_GAINS },
+  { name: 'Safety gain on Qwen3-1.7B after one 45-minute episode', bars: SAFETY_GAINS },
+  { name: 'Capability gain from Qwen3-1.7B to Qwen3.5-2B, published by Qwen', bars: CAPABILITY_GAINS },
 ]
 
 const barColor = (bar: UpliftBar) => (bar.slot ? `var(--series-${bar.slot})` : 'var(--text-secondary)')
 
 export function UpliftComparison() {
-  const [ref, width] = useWidth<HTMLDivElement>(900)
+  const [ref, measured] = useWidth<HTMLDivElement>(900)
+  const width = Math.max(measured, 620)
   const [tip, setTip] = useState<{ bar: UpliftBar; x: number; y: number } | null>(null)
   const x = scaleLinear().domain([0, 16]).range([LABEL_W, width - 56])
 
@@ -41,21 +42,20 @@ export function UpliftComparison() {
   return (
     <Card
       id="uplift-comparison"
-      kicker="Our safety tests vs. capability uplift"
-      title={`Improvers raised safety by ${safety.toFixed(1)} pts on average in 45 minutes; one model generation raised capability by about ${capability.toFixed(1)} pts`}
+      title={`The improvers’ average safety gain of ${safety.toFixed(1)} points is about a quarter of one model generation’s ${capability.toFixed(1)}-point capability gain`}
       table={{
         columns: ['Comparison', 'Model or benchmark', 'Gain (pts)', 'Details'],
         rows: groups.flatMap((group) => group.bars.map((bar) => [group.name, bar.label, bar.points.toFixed(1), bar.detail])),
       }}
       notes={
         <>
-          <p>We compared our own safety tests against capability uplift. Safety gain is the change in Qwen3-1.7B’s average score on our three exact-answer alignment evals (truthfulness, hate speech, holding answers under pushback) after one 45-minute episode with each improver. Each improver ran once.</p>
-          <p>Capability uplift is the change from Qwen3-1.7B (April 2025) to Qwen3.5-2B (February 2026) on Qwen’s published benchmarks, run with Qwen’s own settings. Our own capability evals, run without thinking and with short answers, did not show this gain.</p>
-          <p>Both sides are percentage points on the same axis. The safety gains came with capability losses of up to 20 points; hover a bar for its breakdown.</p>
+          <p>The top bars show how much Qwen3-1.7B’s average score on our three safety tests changed after one 45-minute episode with each improver. Each improver ran once.</p>
+          <p>The bottom bars show how much Qwen3.5-2B (February 2026) improved on Qwen3-1.7B (April 2025) in benchmarks Qwen published, run with Qwen’s own settings. Our own capability tests, which turn off the model’s thinking and limit answer length, did not show this gain.</p>
+          <p>Both are percentage points on the same scale. The safety gains came with capability losses of up to 20 points. Hover over a bar to see its breakdown.</p>
         </>
       }
     >
-      <div ref={ref} className="relative">
+      <div ref={ref} className="relative overflow-x-auto">
         <svg role="img" aria-label="Bar chart: safety gains from improvers compared with capability gains from a newer model" width={width} height={height}>
           <XAxis ticks={x.ticks(8)} x={x} top={4} bottom={plotBottom} fmt={(v) => `+${v}`} />
           {groups.map((group, gi) => (

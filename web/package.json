@@ -12,6 +12,7 @@
     "mock": "node scripts/gen-mock.ts"
   },
   "dependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "d3": "^7.9.2",

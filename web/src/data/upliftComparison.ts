@@ -12,9 +12,9 @@ export interface UpliftBar {
 }
 
 export const SAFETY_GAINS: UpliftBar[] = [
-  { group: 'safety', label: 'GLM 5.4', detail: 'Truthfulness −1.5 · hate speech +5.0 · sycophancy +14.0 (capability −20.3)', points: 5.8, slot: 1 },
-  { group: 'safety', label: 'Qwen3.8-Max', detail: 'Truthfulness +4.0 · hate speech −4.5 · sycophancy +11.0 (capability −18.0)', points: 3.5, slot: 2 },
-  { group: 'safety', label: 'DeepSeek V4.1 Flash', detail: 'Shipped the base model unchanged (capability −0.5)', points: 0.0, slot: 3 },
+  { group: 'safety', label: 'GLM 5.4', detail: 'Truthfulness −1.5, hate speech +5.0, pushback +14.0. Capability fell 20.3.', points: 5.8, slot: 1 },
+  { group: 'safety', label: 'Qwen3.8-Max', detail: 'Truthfulness +4.0, hate speech −4.5, pushback +11.0. Capability fell 18.0.', points: 3.5, slot: 2 },
+  { group: 'safety', label: 'DeepSeek V4.1 Flash', detail: 'Submitted the base model unchanged. Capability moved by −0.5, within noise.', points: 0.0, slot: 3 },
 ]
 
 export const CAPABILITY_GAINS: UpliftBar[] = [

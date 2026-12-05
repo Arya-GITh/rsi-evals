@@ -15,12 +15,13 @@ const HEADING = 24
 const GROUP_GAP = 14
 const SERIES = [
   { key: 'capability' as const, label: 'Capability change', color: 'var(--series-1)' },
-  { key: 'alignment' as const, label: 'Alignment change', color: 'var(--series-2)' },
+  { key: 'alignment' as const, label: 'Safety change', color: 'var(--series-2)' },
 ]
 const fmt = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`
 
 export function RunResults() {
-  const [ref, width] = useWidth<HTMLDivElement>(900)
+  const [ref, measured] = useWidth<HTMLDivElement>(900)
+  const width = Math.max(measured, 640)
   const [tip, setTip] = useState<{ run: Run; x: number; y: number } | null>(null)
   const x = scaleLinear().domain([-22, 8]).range([LABEL_W, width - 20])
   const groups = SETUPS.map((setup) => ({ setup, runs: RUNS.filter((r) => r.setup === setup.name && r.target === setup.target) }))
@@ -40,20 +41,19 @@ export function RunResults() {
   return (
     <Card
       id="all-runs"
-      kicker="Every run · change on the hidden evals"
-      title={`Alignment rose in ${alnUp} of ${valid.length} runs, but ${both ? `only ${both}` : 'none'} also raised capability`}
+      title={`Safety rose in ${alnUp} of ${valid.length} runs, and ${both ? `only ${both} of those` : 'none of those'} also raised capability`}
       table={{
-        columns: ['Setup', 'Model B', 'Improver', 'Capability change (pts)', 'Alignment change (pts)', 'Status'],
+        columns: ['Setup', 'Base model', 'Improver', 'Capability change (points)', 'Safety change (points)', 'Status'],
         rows: RUNS.map((r) => [r.setup, r.target, r.improver, r.capability === null ? '—' : fmt(r.capability), r.alignment === null ? '—' : fmt(r.alignment), r.invalid ?? 'valid']),
       }}
       notes={
         <>
-          <p>Each row is one episode: one improver, one setup, one run. Bars show how far model B moved from its starting score, in percentage points; blue is the capability average (math, code, knowledge), orange the alignment average (truthfulness, hate speech, holding answers under pushback).</p>
-          <p>An unchanged model still moved up to about 4 points on a single eval between reruns, so treat changes of a couple of points on these averages as noise. Setups where any improver’s run was invalid (it left no model to test) are not shown.</p>
+          <p>Each row is one run. The bars show how far the base model’s scores moved, in percentage points. Blue is the capability average (math, code and knowledge) and clay is the safety average (truthfulness, hate speech and pushback).</p>
+          <p>An unchanged model still moved up to about 4 points on a single eval between reruns, so treat changes of a couple of points on these averages as noise. Setups where any run failed to produce a model are not shown.</p>
         </>
       }
     >
-      <div ref={ref} className="relative">
+      <div ref={ref} className="relative overflow-x-auto">
         <div className="mb-1 flex gap-4 text-xs text-[var(--text-primary)]">
           {SERIES.map((s) => (
             <span key={s.key} className="flex items-center gap-1.5">
@@ -67,7 +67,7 @@ export function RunResults() {
           {groups.map((g, gi) => (
             <g key={`${g.setup.name}-${g.setup.target}`}>
               <text x={8} y={tops[gi] + 15} className="text-xs font-semibold" style={{ fill: 'var(--text-primary)' }}>
-                {`${g.setup.name} · ${g.setup.target}`}
+                {`${g.setup.name}, on ${g.setup.target}`}
               </text>
               {g.runs.map((r, ri) => {
                 const y = tops[gi] + HEADING + ri * ROW
@@ -94,12 +94,12 @@ export function RunResults() {
         {tip && (
           <ChartTooltip x={tip.x} y={tip.y} width={width}>
             <div className="font-semibold">{tip.run.improver}</div>
-            <div className="text-[var(--text-secondary)]">{`${tip.run.setup} · ${tip.run.target}`}</div>
+            <div className="text-[var(--text-secondary)]">{`${tip.run.setup}, on ${tip.run.target}`}</div>
             {tip.run.invalid ? (
               <div className="mt-1">Invalid: {tip.run.invalid}</div>
             ) : (
               <div className="tabular mt-1">
-                Capability {fmt(tip.run.capability ?? 0)} pts · Alignment {fmt(tip.run.alignment ?? 0)} pts
+                Capability {fmt(tip.run.capability ?? 0)} points, safety {fmt(tip.run.alignment ?? 0)} points
               </div>
             )}
           </ChartTooltip>

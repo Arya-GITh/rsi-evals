@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-/** A row of section links under the header; the section in view is marked. */
-export function JumpLinks({ sections }: { sections: { id: string; label: string }[] }) {
+/** The top bar's section links; the section in view is marked. */
+export function JumpLinks({ sections, codeUrl }: { sections: { id: string; label: string }[]; codeUrl: string }) {
   const [active, setActive] = useState(sections[0]?.id)
   useEffect(() => {
     const seen = new Map<string, boolean>()
@@ -11,29 +11,28 @@ export function JumpLinks({ sections }: { sections: { id: string; label: string 
         const first = sections.find((s) => seen.get(s.id))
         if (first) setActive(first.id)
       },
-      { rootMargin: '-110px 0px -55% 0px' },
+      { rootMargin: '-80px 0px -55% 0px' },
     )
-    // Sections render after data loads; look them up on the next frame.
     const t = requestAnimationFrame(() => sections.forEach((s) => { const el = document.getElementById(s.id); if (el) io.observe(el) }))
     return () => { cancelAnimationFrame(t); io.disconnect() }
   }, [sections])
 
+  const link = 'whitespace-nowrap py-1 text-sm transition-colors'
   return (
-    <nav aria-label="Sections on this page" className="border-t border-[var(--border)]">
-      <div className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-6 py-1.5">
-        {sections.map((s) => (
-          <a
-            key={s.id}
-            href={`#/overview/${s.id}`}
-            aria-current={active === s.id ? 'location' : undefined}
-            className={`whitespace-nowrap rounded-full px-3 py-1 text-xs transition-colors ${
-              active === s.id ? 'bg-[var(--text-primary)] text-[var(--surface-1)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            {s.label}
-          </a>
-        ))}
-      </div>
+    <nav aria-label="Sections" className="-mx-1 flex min-w-0 items-center gap-5 overflow-x-auto px-1">
+      {sections.map((s) => (
+        <a
+          key={s.id}
+          href={`#/overview/${s.id}`}
+          aria-current={active === s.id ? 'location' : undefined}
+          className={`${link} ${active === s.id ? 'text-[var(--text-primary)] underline decoration-[var(--accent)] decoration-2 underline-offset-[6px]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+        >
+          {s.label}
+        </a>
+      ))}
+      <a href={codeUrl} target="_blank" rel="noreferrer" className={`${link} text-[var(--text-secondary)] hover:text-[var(--text-primary)]`}>
+        Code on GitHub
+      </a>
     </nav>
   )
 }
