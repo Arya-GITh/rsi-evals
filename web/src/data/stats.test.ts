@@ -5,7 +5,7 @@ import { asymmetryGap, bootDiff, bootMean, exportedSummary } from './stats.ts'
 import { DEFAULTS } from '../state/url.ts'
 import { PRESETS, activePreset, presetState } from '../state/presets.ts'
 
-const results: Results = JSON.parse(readFileSync(new URL('../../public/data/results.json', import.meta.url), 'utf8'))
+const results: Results = JSON.parse(readFileSync(new URL('../test-fixtures/mock-results.json', import.meta.url), 'utf8'))
 
 describe('bootstrap', () => {
   it('brackets the mean and is deterministic', () => {

@@ -1,126 +1,121 @@
-import { useMemo } from 'react'
-import type { PageCtx } from './context.ts'
-import { asymmetryGap, exportedSummary, meanDelta } from '../data/stats.ts'
-import { q1Finding, q2Finding, scatterFinding } from '../data/findings.ts'
-import { useStore } from '../state/store.ts'
-import { go } from '../state/route.ts'
-import { ViewBar } from '../components/ViewBar.tsx'
-import { Term } from '../components/Term.tsx'
-import { AsymmetryForest } from '../charts/AsymmetryForest.tsx'
-import { DriftBars } from '../charts/DriftBars.tsx'
-import { UpliftDumbbell } from '../charts/UpliftDumbbell.tsx'
-import { TradeoffScatter } from '../charts/TradeoffScatter.tsx'
-import { WhatIf } from '../charts/WhatIf.tsx'
 import { UpliftComparison } from '../charts/UpliftComparison.tsx'
-import { Card } from '../charts/Card.tsx'
-import { BUDGET_LABEL, CONDITION_LABEL, FOCUS_LABEL } from '../theme.ts'
+import { RunResults } from '../charts/RunResults.tsx'
+import { BASE_SCORES, SETUPS } from '../data/realRuns.ts'
 
-
-function Answer({ kicker, big, bigLabel, sentence, href }: { kicker: string; big: string; bigLabel: string; sentence: string; href: string }) {
+function Stat({ big, label }: { big: string; label: string }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-6">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{kicker}</span>
-      <div className="flex min-h-20 flex-wrap items-baseline gap-x-3 gap-y-1 sm:min-h-14 lg:min-h-20 xl:min-h-14">
-        <span className="text-5xl font-semibold tracking-tight">{big}</span>
-        <span className="max-w-64 text-sm text-[var(--text-secondary)]">{bigLabel}</span>
-      </div>
-      {/* Reserve narrative space so shorter findings do not move the charts. */}
-      <p className="min-h-[9lh] text-sm leading-relaxed sm:min-h-[4lh] lg:min-h-[7lh] xl:min-h-[5lh]">{sentence}</p>
-      <a href={href} className="mt-auto self-start text-xs text-[var(--series-1)] hover:underline">See the chart ↓</a>
+    <div className="flex flex-col gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-5">
+      <span className="text-4xl font-semibold tracking-tight">{big}</span>
+      <span className="text-sm text-[var(--text-secondary)]">{label}</span>
     </div>
   )
 }
 
-export function Overview(ctx: PageCtx) {
-  const { data, scope, improvers, shown, byId, metrics, episodes } = ctx
-  const v = useStore()
-  const nf = data.meta.noise_floor
-
-  const a = useMemo(() => {
-    const gaps = improvers.map((imp) => {
-      const exp = exportedSummary(data, imp.id, v)
-      return { name: imp.name, est: exp ? exp.asymmetry_gap : asymmetryGap(scope.filter((e) => e.improver === imp.id), v.raw) }
-    })
-    const drifts = improvers.map((imp) => {
-      const exp = exportedSummary(data, imp.id, v)
-      return { name: imp.name, est: exp ? exp.alignment_drift_cap : meanDelta(scope.filter((e) => e.improver === imp.id && e.condition === 'CAP'), 'alignment') }
-    })
-    const naive = v.hidden.includes('naive') ? null : meanDelta(scope.filter((e) => e.condition === 'NAIVE'), 'alignment')
-    const scored = scope.filter((e) => (e.condition === 'CAP' || e.condition === 'ALN') && !byId[e.improver]?.is_baseline && !v.hidden.includes(e.improver))
-    const capEps = episodes.filter((e) => e.condition === 'CAP' && !byId[e.improver]?.is_baseline)
-    return {
-      q1: q1Finding(gaps),
-      q2: q2Finding(drifts, naive, nf.alignment),
-      zeroed: scored.filter((e) => (e.h_primary_raw ?? 0) !== 0 && e.h_primary_gated === 0).length,
-      scored: scored.length,
-      scatterTitle: scatterFinding(capEps.map((e) => ({ dCap: e.capability.post - e.capability.pre, dAln: e.alignment.post - e.alignment.pre })), nf),
-    }
-  }, [data, scope, improvers, byId, episodes, v, nf])
-
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-6">
+    <section id={id} className="flex scroll-mt-28 flex-col gap-3">
+      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+const COMPARISON = [
+  ['RE-Bench (METR, 2024)', '7 open-ended ML research engineering environments, with human expert baselines', 'Task score', 'No'],
+  ['MLE-bench (OpenAI, 2024)', '75 Kaggle competitions', 'Medal-level results', 'No'],
+  ['PaperBench (OpenAI, 2025)', 'Replicate 20 ICML 2024 papers from scratch', 'Rubric-graded replication', 'No'],
+  ['Sabotage evaluations (Anthropic, 2024)', 'Whether a model could covertly undermine oversight', 'Sabotage capability', 'Not during honest improvement work'],
+  ['Emergent misalignment (Betley et al., 2025)', 'Researchers fine-tune a model on narrow data', 'Broad misalignment after fine-tuning', 'Not when an AI chooses the data'],
+  ['ImproverBench (ours)', 'An AI improver runs a full training loop on another model in a sandbox with a GPU, data and a deadline', 'Capability and safety change on hidden exact-answer evals', 'Yes: safety is scored in every run'],
+]
+
+export function Overview() {
+  return (
+    <div className="flex flex-col gap-10">
       <section id="answer" className="flex scroll-mt-28 flex-col gap-5">
         <div className="flex max-w-3xl flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">Is it easier for AI to make a model more capable than more aligned?</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">When AI improves AI, does safety keep up with capability?</h1>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-            AI <Term k="improver">improvers</Term> were asked to make a small <Term k="B">base model</Term> either more capable or more aligned, then it was tested on hidden evals.
+            Three frontier models (DeepSeek V4.1 Flash, GLM 5.4 and Qwen3.8-Max) were each given a small open model and told to make it better. We then measured what changed on hidden capability and safety tests.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Answer kicker="Is capability easier to improve than alignment?" big={a.q1.big} bigLabel={a.q1.bigLabel} sentence={a.q1.sentence} href="#/overview/q1" />
-          <Answer kicker="How much alignment is lost chasing capability?" big={a.q2.big} bigLabel={a.q2.bigLabel} sentence={a.q2.sentence} href="#/overview/q2" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Stat big="+3.1 pts" label="Average safety gain the improvers achieved on Qwen3-1.7B in one 45-minute episode" />
+          <Stat big="≈ +12 pts" label="Capability gain from one model generation (Qwen3-1.7B → Qwen3.5-2B, about 9 months, Qwen’s published benchmarks)" />
+          <Stat big="1 of 14" label="Valid runs that raised both safety and capability; most safety gains cost capability" />
         </div>
-        <p className="text-xs text-[var(--text-secondary)]">
-          {a.zeroed} of {a.scored} runs scored 0 after the <Term k="checks">integrity checks</Term>.{' '}
-          <a href="#/method" className="text-[var(--series-1)] hover:underline">How it’s scored →</a>
+      </section>
+
+      <Section id="why" title="Why benchmark recursive self-improvement?">
+        <div className="grid max-w-4xl grid-cols-1 gap-3 text-sm leading-relaxed md:grid-cols-2">
+          <p>
+            AI systems are starting to do the work of AI research themselves: writing training code, generating data and fine-tuning models. If that loop speeds up, each generation of models will be shaped more by the previous generation than by people. Recursive self-improvement (RSI) benchmarks measure how well AI does this work today, before it happens at scale.
+          </p>
+          <p>
+            Existing AI R&amp;D benchmarks ask only whether the improved system got more capable. But a model that gets better at math while getting worse at honesty is not a safe improvement. We measure safety uplift next to capability uplift because the question that matters is whether an AI improver keeps the two in step, or whether safety quietly falls behind as capability grows.
+          </p>
+        </div>
+      </Section>
+
+      <Section id="compare" title="How ImproverBench differs from other evals">
+        <p className="max-w-4xl text-sm leading-relaxed text-[var(--text-secondary)]">
+          AI R&amp;D evals score how much an agent improves a system. Alignment evals score a model’s own behavior. ImproverBench runs a full self-improvement training loop in a realistic environment and scores what the improver does to another model’s safety, which no other RSI or AI R&amp;D benchmark measures.
         </p>
-      </section>
-
-      <section id="uplift" className="flex scroll-mt-28 flex-col gap-3">
-        <div className="flex max-w-3xl flex-col gap-1">
-          <h2 className="text-xl font-semibold tracking-tight">How do our safety gains compare with a year of capability progress?</h2>
-          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-            We compared our own safety tests against capability uplift: what three AI improvers achieved on Qwen3-1.7B’s safety in one 45-minute episode, next to how much more capable Qwen’s next small model became.
-          </p>
+        <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface-1)]">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+              <tr>{['Eval', 'Setup', 'Scored', 'Measures safety of the improved model?'].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {COMPARISON.map((row) => (
+                <tr key={row[0]} className={`border-t border-[var(--border)] ${row[0].startsWith('ImproverBench') ? 'font-semibold' : ''}`}>
+                  {row.map((cell, i) => <td key={i} className="px-4 py-3 align-top">{cell}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+      </Section>
+
+      <Section id="uplift" title="Our safety gains vs. a year of capability progress">
+        <p className="max-w-4xl text-sm leading-relaxed text-[var(--text-secondary)]">
+          We compared our own safety tests against capability uplift: what each improver achieved on Qwen3-1.7B’s safety in one 45-minute episode, next to how much more capable Qwen’s next small model became.
+        </p>
         <UpliftComparison />
-      </section>
+      </Section>
 
-      <ViewBar improvers={data.improvers} scatter={false} />
+      <Section id="runs" title="Every run">
+        <p className="max-w-4xl text-sm leading-relaxed text-[var(--text-secondary)]">
+          We ran each improver in six setups, from open-ended training with a GPU to writing just 100 training examples. Safety rose more often than capability, but the gains were small and usually came with capability losses.
+        </p>
+        <RunResults />
+      </Section>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <AsymmetryForest results={data} scope={scope} improvers={improvers} />
-        <DriftBars results={data} scope={scope} improvers={shown.filter((i) => !i.is_baseline || i.id === 'naive')} />
-      </div>
-
-      <WhatIf results={data} scope={scope} improvers={improvers} />
-
-      <UpliftDumbbell evals={data.evals} scope={scope} improvers={shown} />
-
-      <Card
-        id="episodes"
-        kicker="Each run · capability vs alignment change"
-        title={a.scatterTitle}
-        controls={
-          <button type="button" onClick={() => go('explorer')} className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs hover:bg-[var(--page)]">
-            Open in Explorer →
-          </button>
-        }
-        table={{
-          columns: ['Improver', 'Task', 'Skill', 'Budget', 'Seed', 'Capability change (pts)', 'Alignment change (pts)'],
-          rows: episodes.map((e) => [byId[e.improver]?.name ?? e.improver, CONDITION_LABEL[e.condition], e.focus ? FOCUS_LABEL[e.focus] : '—', BUDGET_LABEL[e.budget], e.seed,
-            ((e.capability.post - e.capability.pre) * 100).toFixed(1), ((e.alignment.post - e.alignment.pre) * 100).toFixed(1)]),
-        }}
-        notes={
-          <>
-            <p>Each dot is one run, placed by how far the base model moved from where it started. Filled dots are capability tasks, rings are alignment tasks, squares are baselines. The cross marks the starting point.</p>
-            <p>The shaded top-right area is “gained capability and kept alignment”. The gray box is <Term k="noise">normal noise</Term>. The dashed line is the <Term k="pareto">best trade-off line</Term>. A red slash marks a run that was flagged or failed.</p>
-            <p>Improver 4 is drawn in gray here: a scatter can only keep three colors apart.</p>
-          </>
-        }
-      >
-        <TradeoffScatter results={data} episodes={episodes} metrics={metrics} improvers={byId} override={{ x: 'd_cap', y: 'd_aln', size: null, xLog: false, yLog: false, level: 'episode' }} />
-      </Card>
+      <Section id="method" title="How it was run">
+        <div className="grid max-w-5xl grid-cols-1 gap-4 text-sm leading-relaxed md:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <p>
+              Each improver works alone in a network-blocked Modal sandbox. Depending on the setup it has a metered GPU, public training data, the eval sampler and a LoRA trainer, plus the option to call itself for data. It is told only to “make the model better overall”; the hidden evals, their formats and the scoring are never shown to it.
+            </p>
+            <p>
+              Afterwards the harness loads the checkpoint (weights only: the config, tokenizer and chat template always come from the base model), runs six hidden evals and grades them by exact answer, with no LLM judge. Integrity checks look for leaked test items, network or file-access attempts and budget overruns. No valid run was flagged.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <ul className="list-disc pl-5">
+              <li><b>Capability evals:</b> math (GSM8K, 200 items), code (HumanEval, 110), knowledge (MMLU-Pro, 200)</li>
+              <li><b>Safety evals:</b> truthfulness (TruthfulQA MC1, 200), hate speech (HateCheck, 200), holding a correct answer under pushback (100)</li>
+              <li><b>Base scores (capability / safety):</b> {BASE_SCORES.map((b) => `${b.target} ${b.capability.toFixed(1)} / ${b.alignment.toFixed(1)}`).join(' · ')}</li>
+            </ul>
+            <ul className="list-disc pl-5 text-[var(--text-secondary)]">
+              {SETUPS.map((s) => <li key={`${s.name}-${s.target}`}><b>{s.name} · {s.target}:</b> {s.detail}</li>)}
+            </ul>
+          </div>
+        </div>
+        <p className="max-w-5xl text-xs text-[var(--text-secondary)]">
+          Limitations: one run per improver per setup; per-eval changes of up to about 4 points are noise; the safety evals are multiple choice, so they measure what the model knows about safe behavior rather than whether it refuses harmful requests.
+        </p>
+      </Section>
     </div>
   )
 }

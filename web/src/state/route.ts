@@ -4,7 +4,7 @@ export const PAGES = ['overview', 'explorer', 'matrix', 'integrity', 'method'] a
 export type Page = (typeof PAGES)[number]
 
 /** Ready pages; the rest show in the nav as coming next. */
-export const READY: Page[] = ['overview', 'explorer', 'matrix', 'method']
+export const READY: Page[] = ['overview']
 
 export interface Route { page: Page; section: string | null }
 

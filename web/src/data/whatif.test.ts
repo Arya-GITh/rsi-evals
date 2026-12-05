@@ -4,7 +4,7 @@ import type { Results } from './types.ts'
 import { equalWeights, rescore, weightWord } from './whatif.ts'
 import { q1Finding, q2Finding, joinNames, scatterFinding } from './findings.ts'
 
-const r: Results = JSON.parse(readFileSync(new URL('../../public/data/results.json', import.meta.url), 'utf8'))
+const r: Results = JSON.parse(readFileSync(new URL('../test-fixtures/mock-results.json', import.meta.url), 'utf8'))
 
 describe('what-if rescoring', () => {
   const nf = r.meta.noise_floor

@@ -8,7 +8,7 @@ import { FlagBadges } from './DataTable.tsx'
 const view = vi.hoisted(() => ({ raw: false, pinned: [] as string[] }))
 vi.mock('../state/store.ts', () => ({ useStore: () => view }))
 
-const data: Results = JSON.parse(readFileSync(new URL('../../public/data/results.json', import.meta.url), 'utf8'))
+const data: Results = JSON.parse(readFileSync(new URL('../test-fixtures/mock-results.json', import.meta.url), 'utf8'))
 const noiseFloor = data.meta.noise_floor
 const improvers = data.improvers.filter((i) => !i.is_baseline)
 const scope = data.episodes.filter((e) => improvers.some((i) => i.id === e.improver))
